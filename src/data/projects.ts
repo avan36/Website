@@ -72,7 +72,7 @@ export const projects: Project[] = [
     tags: ['SwiftUI', 'Firebase', 'Gemini'],
     links: [
       { label: 'Download on the App Store', href: 'https://apps.apple.com/gb/app/busy-beer/id6782775632', kind: 'appstore' },
-      { label: 'See the busy beer site', href: '/busybeer/', kind: 'text' },
+      { label: 'See the busy beer site', href: 'https://busybeer.app/', kind: 'text' },
     ],
     shots: [
       { src: '/media/bb-scan.webp', alt: 'The menu scanner ranking every drink on a list.', width: 840, height: 1827, frame: 'phone' },

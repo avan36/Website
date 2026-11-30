@@ -2,5 +2,12 @@
   "framework": null,
   "installCommand": "echo 'no install: static site'",
   "buildCommand": "echo 'no build: static site'",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://busybeer.app/:path*",
+      "permanent": true
+    }
+  ]
 }

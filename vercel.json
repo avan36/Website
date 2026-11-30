@@ -5,6 +5,8 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
+    { "source": "/busybeer", "destination": "https://busybeer.app/", "permanent": true },
+    { "source": "/busybeer/:path*", "destination": "https://busybeer.app/:path*", "permanent": true },
     { "source": "/claude", "destination": "https://claude.ambrosevannier.com/", "permanent": false },
     { "source": "/claude/board", "destination": "https://claude.ambrosevannier.com/board", "permanent": false },
     { "source": "/sitemap.xml", "destination": "/sitemap-index.xml", "permanent": true },
