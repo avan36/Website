@@ -5,6 +5,11 @@
   "outputDirectory": ".",
   "redirects": [
     {
+      "source": "/",
+      "destination": "https://busybeer.app/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "destination": "https://busybeer.app/:path*",
       "permanent": true
