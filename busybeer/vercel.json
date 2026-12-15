@@ -10,6 +10,16 @@
       "permanent": true
     },
     {
+      "source": "/index.html",
+      "destination": "https://busybeer.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path(.*)\\.html",
+      "destination": "https://busybeer.app/:path",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "destination": "https://busybeer.app/:path*",
       "permanent": true
