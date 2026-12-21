@@ -1,0 +1,25 @@
+# Posts flagged "Also on middleplace.app" are built into that site from
+# /middleplace.json. After each production deploy of this site, ask
+# middleplace.app to rebuild so it picks up new, edited or unflagged posts.
+# MIDDLEPLACE_DEPLOY_HOOK is a Vercel deploy hook on the middleplace.app
+# project (ai-therapist), branch main. It can only start a build.
+name: middleplace.app notes
+
+on: deployment_status
+
+jobs:
+  rebuild:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production – website'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rebuild middleplace.app
+        env:
+          HOOK: ${{ secrets.MIDDLEPLACE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "MIDDLEPLACE_DEPLOY_HOOK isn't set, skipping."; exit 0; fi
+          # Give the new deploy a moment to take over www.ambrosevannier.com.
+          sleep 30
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "middleplace.app is rebuilding."

@@ -14,10 +14,12 @@ interface Props {
   /** Hide from search engines (e.g. 404). */
   noindex?: boolean;
   type?: 'website' | 'article';
+  /** Absolute canonical URL, when the main copy of the page lives elsewhere. */
+  canonical?: string;
 }
 
 const { title, description, image = '/media/og-default.png', theme, bodyClass, noindex = false, type = 'website' } = Astro.props;
-const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), Astro.site);
+const canonical = Astro.props.canonical ?? new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), Astro.site);
 const imageUrl = new URL(image, Astro.site);
 ---
 <!doctype html>
