@@ -10,6 +10,9 @@ const posts = defineCollection({
     title: z.string(),
     date: z.coerce.date(),
     description: z.string(),
+    // "Also on middleplace.app": the post is copied there under /notes and that
+    // copy is the canonical one (see middleplace.json.ts).
+    middleplace: z.boolean().default(false),
   }),
 });
 

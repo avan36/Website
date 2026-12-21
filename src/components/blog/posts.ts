@@ -34,3 +34,7 @@ export function readingMinutes(markdown = ''): number {
 }
 
 export const postUrl = (post: Post) => `/blog/${post.id}`;
+
+/** Where a post flagged "Also on middleplace.app" lives there, or undefined. */
+export const middleplaceUrl = (post: Post) =>
+  post.data.middleplace ? `https://middleplace.app/notes/${post.id}` : undefined;
