@@ -60,7 +60,7 @@ import { buildHeightTexture, buildTerrain, pressGround, TERRAIN_SIZE } from './w
 import { buildSky, HORIZON } from './world/sky';
 import { buildWater, waveHeight } from './world/water';
 import { createPost } from './fx/post';
-import { FrameWatch, pickQuality, stepDown, type Effect, type Level } from './fx/quality';
+import { FrameWatch, lowerPixelRatio, pickQuality, stepDown, type Effect, type Level } from './fx/quality';
 import { holdable } from '../hold';
 import { clamp, damp, easeInCubic, easeInOutCubic, easeOutBack, easeOutCubic, lerp, wrapAngle } from './util/math';
 
@@ -2012,6 +2012,9 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
 
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    // In a window you're not using, about 30 frames a second is plenty, and leaves the computer for what you are using.
+    const focused = document.hasFocus();
+    if (!focused && now - last < 28) return;
     // A frame stamped before start() (a long first render) must not run time backwards.
     const raw = clamp((now - last) / 1000, 0, 0.1);
     const dt = Math.min(raw, 1 / 20);
@@ -2029,9 +2032,18 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
     post.update({ dark: night.dark, inside: !!room || state === 'door', portrait: viewW < viewH }, dt);
     present(now);
     // Only judged while the island is out and moving: the intro and the doors have their own hitches.
-    if (!quality.forced && post.level !== 'off' && (state === 'play' || state === 'boat') && frameWatch.add(raw)) {
-      quality = stepDown(quality);
-      post.set(quality.level, quality.effects);
+    // First the effects step down; once they're off, the picture is drawn at fewer pixels.
+    if (!quality.forced && focused && (state === 'play' || state === 'boat') && frameWatch.add(raw)) {
+      if (post.level !== 'off') {
+        quality = stepDown(quality);
+        post.set(quality.level, quality.effects);
+      } else {
+        const ratio = lowerPixelRatio(renderer.getPixelRatio());
+        if (ratio !== null) {
+          renderer.setPixelRatio(ratio);
+          resize();
+        }
+      }
     }
 
     if (revealT >= 0) {

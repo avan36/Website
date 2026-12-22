@@ -40,6 +40,18 @@ export function stepDown(q: Quality): Quality {
 }
 
 /**
+ * Once the effects are off and frames still run slow, the picture is drawn at
+ * fewer pixels: 2x to 1.5x to 1.25x to 1x. Null at 1x, the floor. A 2x screen
+ * drawn at 1x is a quarter of the work.
+ */
+export function lowerPixelRatio(current: number): number | null {
+  if (current > 1.5) return 1.5;
+  if (current > 1.25) return 1.25;
+  if (current > 1) return 1;
+  return null;
+}
+
+/**
  * Watches how long frames take. Once the island has settled (`settle`
  * seconds after a reset) it averages frames over `window` seconds, and says
  * so (true from `add`) when that average falls below `minFps`.

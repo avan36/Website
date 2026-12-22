@@ -185,9 +185,11 @@ const first = list[0];
     position: fixed; inset: 0; z-index: 50; background: #bfdfe9;
     /* A thumb held on a pad mustn't select the words round it or open the callout menu. */
     touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-    font-family: var(--font-ui); color: var(--ink);
+    color: var(--ink);
     /* The game keeps the island's own type, not the letter's. */
     --font-display: 'Bricolage Grotesque Variable', ui-rounded, system-ui, sans-serif;
+    --font-ui: 'Bricolage Grotesque Variable', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-ui);
   }
   .adv-stage :global(.btn) { font-family: var(--font-ui); font-weight: 650; }
   .adv-stage[hidden] { display: none; }

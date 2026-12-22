@@ -186,7 +186,7 @@
 .bp-mark:focus-visible .bp-hit {
   stroke: var(--bp-hi);
   stroke-dasharray: 0.55 0.4;
-  animation: bp-spin 6s linear infinite;
+  animation: bp-spin 6s steps(36) infinite; /* Stepped, like marching ants: a tenth of the repaints. */
 }
 .bp-mark:focus-visible .bp-hit { stroke: #fff; stroke-width: 0.3; }
 @keyframes bp-spin { to { stroke-dashoffset: -9.5; } }

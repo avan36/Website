@@ -10,6 +10,9 @@ import '@fontsource/spectral/latin-500.css';
 import '@fontsource/spectral-sc/latin-400.css';
 import '../styles/letter.css';
 import Base from './Base.astro';
+// The two weights the first screen is set in, fetched before the CSS asks for them.
+import spectral300 from '@fontsource/spectral/files/spectral-latin-300-normal.woff2?url';
+import spectral400 from '@fontsource/spectral/files/spectral-latin-400-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -25,6 +28,8 @@ interface Props {
 const { title, description, image, type, canonical, home = false, noindex = false } = Astro.props;
 ---
 <Base title={title} description={description} image={image} type={type} canonical={canonical} theme="light" bodyClass="letter" noindex={noindex}>
+  <link rel="preload" href={spectral300} as="font" type="font/woff2" crossorigin slot="head" />
+  <link rel="preload" href={spectral400} as="font" type="font/woff2" crossorigin slot="head" />
   <script is:inline slot="head">
     // Things that write or arrive by themselves wait for this; with reduced motion they're simply there.
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
