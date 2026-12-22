@@ -19,10 +19,12 @@ interface Props {
   canonical?: string;
   /** The home page has no letterhead: it opens with "Hi, I'm Ambrose." */
   home?: boolean;
+  /** Hide from search engines (the 404). */
+  noindex?: boolean;
 }
-const { title, description, image, type, canonical, home = false } = Astro.props;
+const { title, description, image, type, canonical, home = false, noindex = false } = Astro.props;
 ---
-<Base title={title} description={description} image={image} type={type} canonical={canonical} theme="light" bodyClass="letter">
+<Base title={title} description={description} image={image} type={type} canonical={canonical} theme="light" bodyClass="letter" noindex={noindex}>
   <script is:inline slot="head">
     // Things that write or arrive by themselves wait for this; with reduced motion they're simply there.
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
@@ -33,9 +35,15 @@ const { title, description, image, type, canonical, home = false } = Astro.props
   <footer class="letter-foot">
     <a class="ink ink--more" href="/blog">Writing</a>
     <a class="ink" href="/about">About</a>
+    <a class="ink" href="/contact">Contact</a>
     <a class="ink" href="https://github.com/avan36" rel="noopener">GitHub</a>
     <a class="ink" href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
     <a class="ink ink--island" href="/island">The island</a>
+    <p class="letter-foot__more">
+      <a href="/adventure">Adventure</a>
+      <a href="/colophon">How it works</a>
+      <a href="/rss.xml">RSS</a>
+    </p>
   </footer>
 </Base>
 

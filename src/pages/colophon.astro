@@ -6,6 +6,7 @@
 import { Code } from 'astro:components';
 import Reading from '../layouts/Reading.astro';
 import Prose from '../components/blog/Prose.astro';
+import Ornament from '../components/letter/Ornament.astro';
 import { loadWorld } from '../world/load';
 import { checkWorld } from '../world/schema';
 import contract from '../renderers/types.ts?raw';
@@ -52,10 +53,11 @@ const views = [
   description="The island is one world described as data, drawn four ways: a 3D island, a pixel map, a text adventure and a list. And how it was built."
 >
   <header class="col-head">
-    <p class="col-kicker">Colophon</p>
+    <p class="col-kicker sc">Colophon</p>
     <h1 class="col-title">How this site works</h1>
+    <Ornament />
     <p class="col-lede">The island is one world described as data, and four different renderers draw it.</p>
-    <p class="col-jump"><a href="#workshop">Skip to how it was built</a></p>
+    <p class="col-jump"><a class="ink ink--quiet" href="#workshop">Skip to how it was built</a></p>
   </header>
 
   <ul class="col-views" role="list">
@@ -203,40 +205,39 @@ const views = [
 </Reading>
 
 <style>
-  .col-head { margin-block-end: var(--space-6); }
-  .col-kicker { font-size: var(--step--1); font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .col-head { display: grid; justify-items: center; gap: 18px; margin-block-end: clamp(40px, 6vw, 56px); text-align: center; }
+  .col-kicker { font-size: 15px; color: var(--ribbon); }
   .col-title {
-    margin-block-start: var(--space-2);
-    font-family: var(--font-display);
-    font-size: clamp(2.4rem, 1.6rem + 3.6vw, 4rem);
-    font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: -0.04em;
+    font-family: var(--font-letter);
+    font-size: clamp(2.6rem, 1.9rem + 3vw, 3.9rem);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
   }
-  .col-lede { margin-block-start: var(--space-4); font-family: var(--font-read); font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); max-width: 32ch; }
+  .col-lede { font-style: italic; font-size: 20px; line-height: 1.55; color: var(--paper-ink-2); max-width: 28rem; }
 
-  .col-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-7); padding: 0; list-style: none; }
+  .col-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-6); margin: 0 0 var(--space-7); padding: 0; list-style: none; }
   .col-views a {
     display: grid;
     gap: 2px;
     min-height: 44px;
-    padding: var(--space-4);
-    border-radius: var(--r-md);
-    background: var(--bg-sunken);
+    padding: 14px 0 12px;
+    border-bottom: 1px solid var(--paper-line);
+    color: var(--paper-ink);
     text-decoration: none;
-    transition: transform var(--dur-2) var(--ease-spring), box-shadow var(--dur-2);
+    transition: color 0.3s;
   }
-  .col-views a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
-  .col-views__name { font-family: var(--font-display); font-weight: 700; font-size: var(--step-1); }
-  .col-views__note { font-size: var(--step--1); color: var(--muted); }
+  .col-views a:hover { color: var(--paper-blue); }
+  .col-views__name { font-family: var(--font-letter); font-weight: 400; font-size: 22px; }
+  .col-views__note { font-style: italic; font-size: 16px; color: var(--paper-ink-2); }
 
   .col-error {
     white-space: pre-wrap;
     color: color-mix(in srgb, #c2361c 80%, var(--ink)) !important;
   }
-  .col-jump { margin-block-start: var(--space-4); font-family: var(--font-ui); font-weight: 650; }
-  .col-jump a { display: inline-flex; align-items: center; min-height: 44px; }
+  .col-jump { font-size: 17px; }
+  .col-jump a { display: inline-block; padding-block: 8px; }
 
   .col-details { margin-block: var(--space-5); }
-  .col-details summary { cursor: pointer; font-family: var(--font-ui); font-weight: 650; font-size: var(--step-0); color: var(--link); padding-block: 10px; }
+  .col-details summary { cursor: pointer; font-family: var(--font-letter); font-style: italic; font-size: 18px; color: var(--link); padding-block: 10px; }
 </style>

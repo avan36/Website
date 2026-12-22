@@ -511,3 +511,35 @@
 .bp-view:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .bp-dev { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: var(--step--1); }
 .bp-dev a { display: inline-block; padding-block: 10px; }
+
+/* ---------- In the letter ---------- */
+/* The page around the drawing is set like the rest of the site's letters:
+   paper, Spectral, a centered opening. The drawing stays blueprint blue. */
+body.letter .bp {
+  --link: var(--paper-blue);
+  --muted: var(--paper-ink-2);
+  padding-top: clamp(64px, 10vw, 120px);
+}
+body.letter .bp :is(h1, h2, h3, .bp-card__title, .bp-h2, .bp-title) { letter-spacing: normal; }
+body.letter .bp-head { justify-items: center; gap: 20px; text-align: center; }
+body.letter .bp-title { font-family: var(--font-letter); font-size: clamp(2.6rem, 1.9rem + 3vw, 3.9rem); font-weight: 300; line-height: 1.05; }
+body.letter .bp-lede { max-width: 34rem; font-style: italic; font-size: 20px; line-height: 1.55; color: var(--paper-ink-2); }
+body.letter .bp-counts { justify-content: center; }
+body.letter .bp-count {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--paper-line);
+  color: var(--paper-ink-2);
+  font-family: var(--font-letter);
+  font-size: 16px;
+  font-weight: 400;
+  transition: box-shadow 0.3s, color 0.3s;
+}
+body.letter .bp-count:hover { color: var(--paper-blue); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper-blue) 45%, transparent); }
+body.letter .bp-count__n { font-weight: 500; color: var(--paper-ink); }
+body.letter .bp-h2 { font-family: var(--font-letter); font-size: clamp(1.9rem, 1.5rem + 1.4vw, 2.5rem); font-weight: 300; }
+body.letter .bp-card__title { font-family: var(--font-letter); font-weight: 400; }
+body.letter .bp-tab { font-family: var(--font-letter); font-size: 16px; font-weight: 400; }
+body.letter .bp-tab[aria-selected='true'] { background: var(--paper-ink); color: var(--paper); }
+@media (prefers-reduced-motion: reduce) {
+  body.letter .bp-count { transition: none; }
+}

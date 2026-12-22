@@ -58,19 +58,14 @@
 </div>
 
 <style>
-  .cf {
-    position: relative;
-    padding: clamp(22px, 4vw, 40px);
-    border-radius: var(--r-lg);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line);
-  }
-  .cf__form { display: grid; gap: var(--space-5); transition: opacity 260ms var(--ease-out), transform 360ms var(--ease-out); }
+  /* No card: the form sits on the page, like the rest of the letter. */
+  .cf { position: relative; }
+  .cf__form { display: grid; gap: var(--space-6); transition: opacity 260ms var(--ease-out), transform 360ms var(--ease-out); }
   .cf.is-sent .cf__form { opacity: 0; transform: scale(0.97); pointer-events: none; }
-  .cf__row { display: grid; gap: var(--space-5); }
+  .cf__row { display: grid; gap: var(--space-6); }
   @media (min-width: 640px) { .cf__row { grid-template-columns: 1fr 1fr; } }
 
-  .field { display: grid; gap: var(--space-2); }
+  .field { display: grid; gap: 2px; }
   .field label { font-size: var(--step--1); font-weight: 650; color: var(--ink-2); }
   .field input, .field textarea {
     width: 100%;
@@ -134,7 +129,7 @@
   .cf__plane { position: absolute; left: 50%; top: 44%; translate: -50% -50%; overflow: visible; }
   .cf__plane-g { transform-box: view-box; transform-origin: 60px 60px; }
   .pp { stroke: color-mix(in oklab, var(--ink) 35%, transparent); stroke-width: 1.4; stroke-linejoin: round; }
-  .pp--l { fill: #ffffff; }
+  .pp--l { fill: #fbf8f1; }
   .pp--m { fill: #f1ebdf; }
   .pp--r { fill: #e6dfd1; }
   .cf__thanks { display: grid; justify-items: center; gap: var(--space-3); opacity: 0; transform: translateY(12px); transition: opacity 500ms var(--ease-out), transform 600ms var(--ease-out); }
@@ -142,9 +137,9 @@
   .cf__trail { fill: none; stroke: color-mix(in oklab, var(--ink) 30%, transparent); stroke-width: 1.6; stroke-dasharray: 3 6; stroke-linecap: round; transition: opacity 500ms; }
   .cf__trail-reveal { fill: none; stroke: #fff; stroke-width: 8; stroke-dasharray: 1; stroke-dashoffset: 1; }
   .cf.is-thanked .cf__trail { opacity: 0; }
-  .cf__badge { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--sea); color: #fff; box-shadow: 0 0 0 8px color-mix(in oklab, var(--sea) 18%, transparent); margin-bottom: var(--space-2); }
-  .cf__thanks-title { font-size: var(--step-3); font-weight: 750; letter-spacing: -0.035em; outline: none; }
-  .cf__thanks-text { max-width: 34ch; color: var(--ink-2); font-size: var(--step-1); }
+  .cf__badge { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--paper-blue); color: var(--paper); box-shadow: 0 0 0 8px color-mix(in oklab, var(--paper-blue) 14%, transparent); margin-bottom: var(--space-2); }
+  .cf__thanks-title { font-family: var(--font-letter); font-size: clamp(2rem, 1.6rem + 1.6vw, 2.6rem); font-weight: 300; outline: none; }
+  .cf__thanks-text { max-width: 34ch; color: var(--paper-ink-2); font-family: var(--font-letter); font-style: italic; font-size: 20px; text-align: center; }
   .cf__again { margin-top: var(--space-4); }
 </style>
 

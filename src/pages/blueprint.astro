@@ -3,9 +3,8 @@
 // page draws, laid out to explore instead of read as raw JSON. Everything is
 // rendered at build time from the real world; the small script only picks
 // things. Fields this page hasn't been taught about still show up, generically.
-import Base from '../layouts/Base.astro';
-import SiteHeader from '../components/SiteHeader.astro';
-import SiteFooter from '../components/SiteFooter.astro';
+import Letter from '../layouts/Letter.astro';
+import Ornament from '../components/letter/Ornament.astro';
 import BlueprintMap from '../components/blueprint/BlueprintMap.astro';
 import '../components/blueprint/blueprint.css';
 import { drawIsland, highlightJson, humanize, num, renderFields, renderValue } from '../components/blueprint/lib';
@@ -152,16 +151,15 @@ const views = [
   { id: 'list', name: 'The list' },
 ];
 ---
-<Base
+<Letter
   title="The island's blueprint · Ambrose Vannier"
   description="Under the hood of the island: the one world every view draws, as an interactive blueprint of places, paths, lost words and geography."
 >
-  <SiteHeader />
-
   <main id="main" class="bp" data-bp>
     <header class="wrap bp-head">
       <p class="kicker">Under the hood</p>
       <h1 class="bp-title">The island's blueprint</h1>
+      <Ornament class="bp-rule" />
       <p class="bp-lede">
         Every view of the island is drawn from one description of it. This is that description, unrolled on the
         drafting table. Tap anything on the drawing to see what the data says about it.
@@ -556,9 +554,7 @@ const views = [
       </p>
     </section>
   </main>
-
-  <SiteFooter />
-</Base>
+</Letter>
 
 <script>
   import { mountBlueprint } from '../components/blueprint/explorer';

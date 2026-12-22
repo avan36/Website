@@ -80,7 +80,7 @@ Patterns from this site that are worth carrying into anything new:
 Things that worked here and could be borrowed, remixed or taken further:
 
 - **A calm front door.** The home page is a letter: warm paper, Spectral, a bookmark ribbon in the newest post, the writing and the projects, and a signature. No header. The island is one link away at the foot, at `/island`.
-- **One letter, everywhere.** The writing and the project pages share the home page's look: paper, Spectral, a letterhead instead of a menu. Posts end signed.
+- **One letter, everywhere.** Every page but the island shares the home page's look (writing, projects, about, contact, the adventure, the blueprint, the colophon and the 404): paper, Spectral, a letterhead instead of a menu. Posts end signed.
 - **A signature that writes itself.** Traced from the font into a pen path, so it's written stroke by stroke, in order, when you reach it. Tap it to watch again.
 - **Words you can tap.** In the line about me, software retypes itself, developer gets braces, product bursts into every project's color, manager alphabetizes itself, tools tighten, apps get a badge, care floats a heart.
 - **Something in every corner.** An ink ring where you press, rows that drift in, links that wave, an envelope over "here", a boat on "The island", a ribbon that sways, letters that give like keys, "." to call the full stop, a bookmark that grows as you read, a sun that leans toward you.

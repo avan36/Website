@@ -159,10 +159,13 @@ test.describe('the home page', () => {
     await expect(page.locator('#work').getByRole('link', { name: 'middle place' })).toHaveAttribute('href', '/work/middle-place');
   });
 
-  test('the Island link in the header and footer goes to the island', async ({ page }) => {
-    await page.goto('/about');
-    await expect(page.locator('.site-header a[href="/island"]')).toBeVisible();
-    await expect(page.locator('.site-footer a[href="/island"]')).toBeVisible();
+  test('every letter page has the letterhead home and the island at its foot', async ({ page }) => {
+    for (const path of ['/about', '/contact', '/adventure', '/blueprint', '/colophon', '/blog']) {
+      await page.goto(path);
+      await expect(page.locator('.letter-head a[href="/"]'), path).toBeVisible();
+      await expect(page.locator('.letter-foot a[href="/island"]'), path).toBeVisible();
+      await expect(page.locator('.letter-foot a[href="/contact"]'), path).toBeVisible();
+    }
   });
 });
 

@@ -114,6 +114,17 @@ body.letter button:focus-visible { outline: 1px solid var(--paper-blue); outline
   font-size: 13px;
 }
 .letter-foot .ink { color: var(--paper-ink-2); }
+/* A quieter second line for the corners of the site. */
+.letter-foot__more {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: center;
+  gap: 0 22px;
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.letter-foot__more a { color: color-mix(in srgb, var(--paper-ink-2) 75%, transparent); text-decoration: none; transition: color 0.3s; }
+.letter-foot__more a:hover { color: var(--paper-blue); }
 
 @keyframes letter-fade { from { opacity: 0; transform: translateY(8px); } }
 @keyframes letter-rule { from { opacity: 0; transform: scaleX(0.2); } }
@@ -258,3 +269,81 @@ html.motion .ornament.reveal:not(.is-in) { transform: scaleX(0.3); }
 }
 .ink--sun:hover::before { opacity: 1; transform: translateY(-2px) scale(1); }
 @media (prefers-reduced-motion: reduce) { .ink--sun::before { transition: none; } }
+
+/* ---------- Forms, written on the letter's paper ---------- */
+/* Fields are ruled lines, labels are quiet italics, and buttons are set in the
+   letter's type. Applies to the contact form, the guestbook and the signup. */
+body.letter .btn {
+  padding: 12px 26px;
+  background: var(--paper-ink);
+  color: var(--paper);
+  font-family: var(--font-letter);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 0 rgba(43, 39, 34, 0.08), 0 10px 24px -14px rgba(43, 39, 34, 0.5);
+}
+body.letter .btn-ghost {
+  background: transparent;
+  color: var(--paper-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper-ink) 30%, transparent);
+}
+body.letter .btn-ghost:hover { box-shadow: inset 0 0 0 1px var(--paper-ink); }
+
+body.letter :is(.cf, .gb) :is(.field, .gb__field) label,
+body.letter .signup .signup__label {
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--paper-ink-2);
+}
+body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email) {
+  padding: 8px 2px 9px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 28%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--paper-ink);
+  font-family: var(--font-letter);
+  font-size: 20px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email)::placeholder {
+  color: var(--paper-ink-2);
+  font-style: italic;
+  opacity: 0.6;
+}
+body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email):hover {
+  box-shadow: none;
+  border-bottom-color: color-mix(in srgb, var(--paper-ink) 50%, transparent);
+}
+body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email):focus {
+  outline: none;
+  background: transparent;
+  border-bottom-color: var(--paper-blue);
+  box-shadow: 0 1px 0 var(--paper-blue);
+}
+/* The message is written on ruled lines, like the rest of the letter. */
+body.letter .cf .field textarea {
+  --rule: 34px;
+  padding: 0 2px;
+  min-height: calc(var(--rule) * 6);
+  border-bottom: 0;
+  line-height: var(--rule);
+  background: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), color-mix(in srgb, var(--paper-ink) 18%, transparent) calc(var(--rule) - 1px) var(--rule));
+  background-attachment: local;
+}
+body.letter .cf .field textarea:hover, body.letter .cf .field textarea:focus { box-shadow: none; }
+body.letter .cf .field textarea:focus {
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), color-mix(in srgb, var(--paper-blue) 40%, transparent) calc(var(--rule) - 1px) var(--rule));
+}
+body.letter :is(.cf, .gb) :is(.field, .gb__field) :is(input, textarea)[aria-invalid='true'] { border-bottom-color: var(--ribbon); box-shadow: 0 1px 0 var(--ribbon); }
+body.letter :is(.field__err, .gb__status.is-error, .cf__status.is-error) { color: var(--ribbon); }
+body.letter .cf__status.is-error { background: color-mix(in srgb, var(--ribbon) 8%, transparent); box-shadow: none; }
+body.letter :is(.cf__status, .gb__status, .signup__note, .gb__hint) { font-family: var(--font-letter); font-weight: 400; font-size: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email) { transition: none; }
+}
