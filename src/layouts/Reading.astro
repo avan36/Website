@@ -1,52 +1,31 @@
 ---
-// The quiet side of the site: header, one centered reading column, footer.
-// No client JavaScript, no motion. Pages put their content in the default slot
-// and anything extra for <head> (like JSON-LD) in the "head" slot.
-import Base from './Base.astro';
-import SiteHeader from '../components/SiteHeader.astro';
-import SiteFooter from '../components/SiteFooter.astro';
+// The writing's layout: the letter (Letter.astro), with one centered column
+// for reading. Pages put their content in the default slot and anything extra
+// for <head> (like JSON-LD) in the "head" slot.
+import Letter from './Letter.astro';
 
 interface Props {
   title: string;
   description: string;
   image?: string;
   type?: 'website' | 'article';
-  /** Which header link to mark as the current section. */
-  current?: 'work' | 'writing' | 'contact' | 'none';
   canonical?: string;
 }
 
-const { title, description, image, type = 'website', current = 'writing', canonical } = Astro.props;
+const { title, description, image, type = 'website', canonical } = Astro.props;
 ---
-<Base title={title} description={description} image={image} type={type} canonical={canonical} bodyClass="reading">
+<Letter title={title} description={description} image={image} type={type} canonical={canonical}>
   <slot name="head" slot="head" />
-  <SiteHeader current={current === 'none' ? undefined : current} />
   <main id="main" class="reading-main">
     <div class="reading-col">
       <slot />
     </div>
   </main>
-  <SiteFooter />
-</Base>
-
-<style is:global>
-  /* Reading-only tokens, derived from the shared ones so they follow the theme.
-     --link: the accent pulled toward the ink so body links pass WCAG AA on the
-     cream background (the raw accent is ~2.9:1) and stay warm in the dark.
-     --muted: small meta text; --ink-3 alone is just under 4.5:1 on cream. */
-  body.reading {
-    --link: color-mix(in srgb, var(--accent) 72%, var(--ink));
-    --muted: color-mix(in srgb, var(--ink-3) 55%, var(--ink-2));
-    --rule: var(--line-strong);
-  }
-</style>
+</Letter>
 
 <style>
-  .reading-main {
-    padding-block: clamp(var(--space-7), 8vw, var(--space-9)) 0;
-  }
-  /* 37.5rem, not the shared --max-read (680px): at 21px Newsreader that
-     gives ~69 characters a line instead of ~79. */
+  .reading-main { padding-top: clamp(64px, 10vw, 120px); }
+  /* 37.5rem: about 66 characters a line at 21px Spectral. */
   .reading-col {
     width: min(100% - 2 * var(--gutter), 37.5rem);
     margin-inline: auto;

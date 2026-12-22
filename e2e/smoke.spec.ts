@@ -110,6 +110,29 @@ test.describe('the home page', () => {
     expect(errors).toEqual([]);
   });
 
+  test('every word you can tap in the intro does its thing, and the words stay the same', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/');
+    const intro = page.locator('[data-word-toys]');
+    const before = await intro.innerText();
+    const words = await intro.locator('[data-toy]').evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.toy));
+    expect(words).toEqual(['software', 'developer', 'product', 'manager', 'tools', 'apps', 'care']);
+    for (const word of words) await intro.locator(`[data-toy="${word}"]`).click();
+    await expect.poll(() => intro.locator('.toy__bit').count()).toBeGreaterThan(0);
+    // Everything they add goes away again, and the sentence reads as it did.
+    await expect.poll(() => intro.locator('.toy__bit').count(), { timeout: 5_000 }).toBe(0);
+    expect(await intro.innerText()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
+  test('the signature writes itself in when it comes into view', async ({ page }) => {
+    await page.goto('/blog/personal-accounts-beat-brand-accounts');
+    const sig = page.locator('[data-signature]');
+    await expect(sig).toHaveAttribute('aria-label', 'Ambrose');
+    await sig.scrollIntoViewIfNeeded();
+    await expect(sig).toHaveClass(/is-writing/);
+  });
+
   test('with reduced motion the full stop is simply there', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
@@ -119,7 +142,7 @@ test.describe('the home page', () => {
 
   test('the foot of the page opens the island, and the island comes back home', async ({ page }) => {
     await page.goto('/');
-    await page.locator('.letter__foot').getByRole('link', { name: 'The island' }).click();
+    await page.locator('.letter-foot').getByRole('link', { name: 'The island' }).click();
     await page.waitForURL('**/island');
     await islandReady(page);
     await page.locator('.isl-brand').click();
