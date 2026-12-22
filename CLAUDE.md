@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Ambrose Vannier's personal site (ambrosevannier.com): Astro 7, TypeScript, three.js. The home page is a calm page to read, with a peek at the island at the top. The island itself lives at `/island`: you can explore it, and every place on it is a project. Read `README.md` for the full tour and `docs/brief.md` for the taste and voice. Those two files are the source of truth, and this one points at them.
+Ambrose Vannier's personal site (ambrosevannier.com): Astro 7, TypeScript, three.js. The home page is a letter, whose full stop arrives with real physics (`src/fullstop/`). The island itself lives at `/island`: you can explore it, and every place on it is a project. Read `README.md` for the full tour and `docs/brief.md` for the taste and voice. Those two files are the source of truth, and this one points at them.
 
 ## Commands
 
@@ -18,7 +18,7 @@ Node 22. Chromium is at `/opt/pw-browsers/chromium` in cloud sessions, so don't 
 
 - **One world, four views.** `src/world/world.ts` is the island as data: places, routes, lost words, activities, interiors, outfits and geography. The renderers in `src/renderers/` (`island` for 3D, `map` for pixels, `text` for the adventure) and `src/components/island/ListView.astro` all draw that same data. Nothing in `src/world/` knows about pixels, meshes or the DOM.
 - **To change the island, edit `world.ts`.** `buildWorld()` validates it with the zod schema in `schema.ts`, and `checkWorld` cross-checks the rest: reachability, overlaps, room layouts, links, bridges and islets. A broken world fails the build with a sentence that says what to fix. Read that sentence and fix the data. Don't loosen the check.
-- **Pure logic is kept apart and tested.** That covers geometry (`geo.ts`), the visitor's state (`store.ts`, a pure reducer that emits events), the race (`race.ts`), island time (`clock.ts`), the train (`train.ts`), room geometry (`renderers/roomPlan.ts`) and game rules (`renderers/games/`, `games/rules/`). Add tests next to the code you change, in the nearest `__tests__/`.
+- **Pure logic is kept apart and tested.** That covers the home page's full stop (`fullstop/physics.ts`), geometry (`geo.ts`), the visitor's state (`store.ts`, a pure reducer that emits events), the race (`race.ts`), island time (`clock.ts`), the train (`train.ts`), room geometry (`renderers/roomPlan.ts`) and game rules (`renderers/games/`, `games/rules/`). Add tests next to the code you change, in the nearest `__tests__/`.
 - **The renderer contract** is `src/renderers/types.ts` (`mount(ctx)` returns `pause`, `resume` and `destroy`). Anything views share belongs in `renderers/shell.ts`: the HUD, wipes, cards, sound and fallbacks.
 - **The mini-games** are listed in `renderers/games/catalog.ts`. Its `views` field says which views can play each one. The islet games are on the 3D island only for now.
 - **Generated outputs:** `/world.json`, `/world.schema.json`, `/pack.json` (built by `src/world/pack.ts`) and `/pack.schema.json`. `/colophon` and `/blueprint` are built from the real world at build time. Change the source, never those outputs.

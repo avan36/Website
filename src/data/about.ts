@@ -49,6 +49,10 @@ export const name: { parts: NamePart[]; sum: string } = {
 export const lede =
   "I'm a software developer and product manager. I studied computer science and history at Wesleyan, and a lot of my work draws on both. I make tools that show where things came from, and apps that treat people's lives with care.";
 
+/** The same, said shortly: the line under "Hi, I'm Ambrose." on the home page. */
+export const intro =
+  "I'm a software developer and product manager. I make tools that show where things came from, and apps that treat people's lives with care.";
+
 /** A link under a belief: to a project's page, or to a post (titled by the post). */
 export type CareLink = { label: string; project: string } | { post: string };
 

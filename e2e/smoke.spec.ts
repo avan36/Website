@@ -70,25 +70,61 @@ for (const [name, device] of [
 }
 
 test.describe('the home page', () => {
-  test('reads as a page, with the island peeking in and nothing heavy loaded', async ({ page }) => {
+  test('reads as a letter, with nothing heavy loaded', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: "Hi, I'm Ambrose." })).toBeVisible();
-    await expect(page.locator('.peek img')).toBeVisible();
     await expect(page.locator('.post').first()).toBeVisible();
-    await expect(page.locator('[data-signup]')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'All writing' })).toHaveAttribute('href', '/blog');
+    await expect(page.getByRole('link', { name: /^Where I left off: / })).toBeVisible();
     await expect(page.locator('canvas')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
-  test('the peek opens the island, and the island comes back home', async ({ page }) => {
+  test('the full stop arrives, comes to rest, and comes again when pressed', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.addInitScript(() => localStorage.setItem('fullStopArrival', '0'));
     await page.goto('/');
-    await page.locator('.peek').click();
+    const stop = page.locator('[data-stop]');
+    const ball = page.locator('[data-ball]');
+    const resting = () =>
+      page.waitForFunction(
+        () =>
+          !document.documentElement.classList.contains('fs-wait') &&
+          (document.querySelector('[data-stop]') as HTMLElement).style.color === '' &&
+          document.querySelector('[data-ball]')!.getAnimations().length === 0,
+        null,
+        { timeout: 15_000 },
+      );
+    // On its way, the full stop is the moving dot, not the glyph.
+    await expect.poll(() => ball.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+    await expect(stop).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    await resting();
+    await expect(stop).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    expect(await page.evaluate(() => localStorage.getItem('fullStopArrival'))).toBe('1');
+
+    await page.getByRole('button', { name: 'Bring the full stop in again' }).click();
+    await expect.poll(() => ball.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+    await resting();
+    expect(await page.evaluate(() => localStorage.getItem('fullStopArrival'))).toBe('2');
+    expect(errors).toEqual([]);
+  });
+
+  test('with reduced motion the full stop is simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('[data-stop]')).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    await expect.poll(() => page.locator('[data-ball]').evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
+  test('the foot of the page opens the island, and the island comes back home', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.letter__foot').getByRole('link', { name: 'The island' }).click();
     await page.waitForURL('**/island');
     await islandReady(page);
     await page.locator('.isl-brand').click();
     await page.waitForURL((url) => url.pathname === '/');
-    await expect(page.locator('.peek')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: "Hi, I'm Ambrose." })).toBeVisible();
   });
 
   test('old links still land: views on the island, work on the home page', async ({ page }) => {
@@ -96,7 +132,8 @@ test.describe('the home page', () => {
     await page.waitForURL('**/island?view=text');
     await islandReady(page, 'text');
     await page.goto('/#work');
-    await expect(page.getByRole('heading', { name: "Things I've made" })).toBeInViewport();
+    await expect(page.locator('#work')).toBeInViewport();
+    await expect(page.locator('#work').getByRole('link', { name: 'middle place' })).toHaveAttribute('href', '/work/middle-place');
   });
 
   test('the Island link in the header and footer goes to the island', async ({ page }) => {
@@ -112,6 +149,8 @@ test.describe('without JavaScript', () => {
   test('the home page and the list can still be read', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: "Hi, I'm Ambrose." })).toBeVisible();
+    await expect(page.locator('[data-stop]')).toHaveText('.');
+    await expect(page.locator('[data-stop]')).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
     await page.goto('/island');
     await expect(page.locator('#work-title')).toBeVisible();
   });

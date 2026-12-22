@@ -75,12 +75,21 @@ for (const width of [320, 375, 390]) {
     test.use(phone(width));
 
     test(`the home page fits a ${width}px phone`, async ({ page }) => {
+      // Still, so the letters aren't caught dipping under the full stop.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/');
-      const brand = (await page.locator('.site-header__brand img').boundingBox())!;
-      const nav = (await page.locator('.site-header nav').boundingBox())!;
-      expect(brand.width, 'the header squashes the brand').toBe(32);
-      expect(nav.x + nav.width, 'the nav runs into the gutter').toBeLessThanOrEqual(width - 16 + 0.5);
-      await expect(page.locator('.peek__cta')).toBeInViewport();
+      // "Hi, I'm Ambrose." stays on one line, so the full stop can arrive along it.
+      const line = await page.locator('h1').evaluate((h1) => {
+        const chars = [...h1.querySelectorAll('[data-ch]')].map((el) => el.getBoundingClientRect());
+        const stop = h1.querySelector('[data-stop]')!.getBoundingClientRect();
+        const last = chars[chars.length - 1];
+        return { tops: new Set(chars.map((r) => Math.round(r.top))).size, stopFollows: Math.abs(stop.left - last.right) < 2 && stop.bottom > last.top && stop.top < last.bottom };
+      });
+      expect(line, 'the heading wraps').toEqual({ tops: 1, stopFollows: true });
+      const h1 = (await page.locator('h1').boundingBox())!;
+      expect(h1.x, 'the heading runs off the left').toBeGreaterThanOrEqual(16);
+      expect(h1.x + h1.width, 'the heading runs into the gutter').toBeLessThanOrEqual(width - 16);
+      await expect(page.locator('.ribbon')).toBeInViewport();
       await expectNoHorizontalScroll(page);
     });
 

@@ -1,251 +1,302 @@
 ---
-// Home: a calm page to read. The island peeks in at the top, a real still of
-// it, so nothing heavy loads here; the whole of it lives at /island. Below
-// that: who I am, the writing, what I've made and what I care about.
+// Home: a letter. "Hi, I'm Ambrose." and its full stop, which arrives by
+// itself (src/fullstop/), then the writing, what I've made, and a signature.
+// No header: a bookmark ribbon marks the newest post. The island lives at
+// /island, linked from the foot of the page.
+import '@fontsource/spectral/latin-300.css';
+import '@fontsource/spectral/latin-300-italic.css';
+import '@fontsource/spectral/latin-400.css';
+import '@fontsource/spectral/latin-400-italic.css';
+import '@fontsource/spectral-sc/latin-400.css';
+import '@fontsource/mrs-saint-delafield/latin-400.css';
 import Base from '../layouts/Base.astro';
-import SiteHeader from '../components/SiteHeader.astro';
-import SiteFooter from '../components/SiteFooter.astro';
-import Signup from '../components/blog/Signup.astro';
-import LandmarkIcon from '../components/island/LandmarkIcon.astro';
-import ViewIcon from '../components/island/ViewIcon.astro';
-import { getPosts, isoDate, formatLong, postUrl } from '../components/blog/posts';
-import { cares, lede } from '../data/about';
+import { getPosts, isoDate, formatDayMonth, postUrl } from '../components/blog/posts';
+import { intro } from '../data/about';
 import { person, projects } from '../data/projects';
 import { jsonLdText, personNode } from '../data/jsonld';
 
-const posts = (await getPosts()).slice(0, 3);
+const posts = (await getPosts()).slice(0, 4);
+const newest = posts[0];
+const chars = "Hi, I'm Ambrose".split('');
 ---
 <Base
   title={`${person.name} · ${person.role}`}
   description="Ambrose Vannier is a software developer and product manager. Read his writing, see the apps and research he's made, or walk around it all as a tiny island."
+  theme="light"
+  bodyClass="letter"
 >
   <script slot="head" type="application/ld+json" set:html={jsonLdText(personNode())} />
   <script is:inline slot="head">
     // Old links to the island (/?view=map, /?time=22:00) still land on it.
     if (/[?&](view|time|commute|fx|debug)\b/.test(location.search)) location.replace('/island' + location.search + location.hash);
+    // The full stop waits offstage until it arrives. If anything goes wrong, it shows up anyway.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('fs-wait');
+      setTimeout(function () { document.documentElement.classList.remove('fs-wait'); }, 5000);
+    }
   </script>
-  <SiteHeader />
 
-  <main id="main">
-    <a class="peek" href="/island">
-      <picture>
-        <source media="(max-width: 640px)" srcset="/media/island-peek-phone.webp" width="1200" height="816" />
-        <img src="/media/island-peek.webp" width="3000" height="1040" alt="The island at golden hour: a lighthouse, an ancient tree, a little train and Tower Bridge, with a city on the far shore." fetchpriority="high" />
-      </picture>
-      <span class="peek__cta">Explore the island <span class="peek__arrow" aria-hidden="true">→</span></span>
+  {newest && (
+    <a class="ribbon" href={postUrl(newest)} aria-label={`Where I left off: ${newest.data.title}`}>
+      <span class="ribbon__label sc" aria-hidden="true">Where I left off</span>
     </a>
+  )}
 
-    <section class="wrap hello" aria-labelledby="hello-title">
-      <h1 class="hello__title" id="hello-title">Hi, I'm Ambrose.</h1>
-      <div class="hello__text">
-        <p class="hello__lede">{lede}</p>
-        <p class="hello__body">This site is one of them. It's a tiny island you can walk around, and every place on it is something I've made.</p>
-        <p class="hello__links">
-          <a class="text-link" href="/about">More about me</a>
-          <a class="text-link" href="/contact">Say hello</a>
-        </p>
+  <main id="main" class="letter__page">
+    <header class="hello">
+      <div class="hello__name" data-fullstop>
+        <h1 aria-label="Hi, I'm Ambrose."><span aria-hidden="true">{chars.map((ch) => <span class="ch" data-ch={ch}>{ch}</span>)}<span data-stop>.</span><span class="mark" data-mark></span></span></h1>
+        <span class="tittle" data-tittle aria-hidden="true"></span>
+        <span class="thread" data-thread aria-hidden="true"></span>
+        <span class="ball" data-ball aria-hidden="true"></span>
+        <button class="again" type="button" data-again aria-label="Bring the full stop in again"></button>
       </div>
-    </section>
+      <svg class="ornament ornament--first" width="64" height="14" viewBox="0 0 64 14" fill="none" aria-hidden="true"><path d="M0 7h24M40 7h24" stroke="currentColor" stroke-width="0.8" /><path d="M32 2l5 5-5 5-5-5z" stroke="currentColor" stroke-width="0.8" /></svg>
+      <p class="hello__intro">{intro}</p>
+    </header>
 
-    <section class="wrap home__section" aria-labelledby="writing-title">
-      <div class="writing">
-        <div class="writing__head">
-          <h2 class="home__h2" id="writing-title">Writing</h2>
-          <p class="writing__intro">Essays and notes on software, and whatever else is on my mind.</p>
-          <Signup />
-        </div>
-        <div class="writing__latest">
-          <ol class="posts" role="list">
-            {posts.map((post) => (
-              <li class="post">
-                <time class="post__date" datetime={isoDate(post.data.date)}>{formatLong(post.data.date)}</time>
-                <h3 class="post__title"><a href={postUrl(post)}>{post.data.title}</a></h3>
-                {post.data.description && <p class="post__desc">{post.data.description}</p>}
-              </li>
-            ))}
-          </ol>
-          <p class="writing__all"><a class="text-link" href="/blog">All my writing <span aria-hidden="true">→</span></a></p>
-        </div>
-      </div>
-    </section>
-
-    <section id="work" class="wrap home__section home__split" aria-labelledby="work-title">
-      <div class="home__head">
-        <h2 class="home__h2" id="work-title">Things I've made</h2>
-        <p>Apps, research and tools. Each one is a place on the island.</p>
-      </div>
-      <ul class="work" role="list">
-        {projects.map((p) => (
-          <li style={`--c:${p.hex}`}>
-            <a class="work__item" href={`/work/${p.slug}`}>
-              <span class="work__glyph"><LandmarkIcon kind={p.landmark} size={22} /></span>
-              <span class="work__text">
-                <span class="work__name">{p.name}</span>
-                <span class="work__blurb">{p.blurb}</span>
-              </span>
+    <section class="writing" aria-labelledby="writing-title">
+      <h2 class="writing__title" id="writing-title">Lately I've been writing</h2>
+      <ul class="posts" role="list">
+        {posts.map((post) => (
+          <li>
+            <a class="post" href={postUrl(post)}>
+              <span class="post__title">{post.data.title}</span>
+              <time class="post__date" datetime={isoDate(post.data.date)}>{formatDayMonth(post.data.date)}</time>
             </a>
           </li>
         ))}
-        <li style="--c:var(--sea)">
-          <a class="work__item" href="/island">
-            <span class="work__glyph"><ViewIcon id="island" /></span>
-            <span class="work__text">
-              <span class="work__name">The island</span>
-              <span class="work__blurb">Everything I've made, as places you can walk to.</span>
-            </span>
-          </a>
-        </li>
       </ul>
+      <p class="writing__all"><a class="ink" href="/blog">All writing</a></p>
     </section>
 
-    <section class="wrap home__section home__split" aria-labelledby="cares-title">
-      <div class="home__head">
-        <h2 class="home__h2" id="cares-title">What I care about</h2>
-        <p><a class="text-link" href="/about">More about me</a></p>
-      </div>
-      <ul class="cares" role="list">
-        {cares.map((x) => (
-          <li>
-            <h3 class="care__title">{x.title}</h3>
-            <p class="care__body">{'quote' in x ? x.quote : x.body}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <p class="making" id="work">
+      <span class="muted">And making</span>{' '}
+      {projects.map((p, i) => (
+        <Fragment>
+          <a class="ink" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < projects.length - 2 ? ', ' : i === projects.length - 2 ? ' and ' : '.'}
+        </Fragment>
+      ))}
+    </p>
+
+    <div class="closing">
+      <svg class="ornament" width="64" height="14" viewBox="0 0 64 14" fill="none" aria-hidden="true"><path d="M0 7h24M40 7h24" stroke="currentColor" stroke-width="0.8" /><path d="M32 2l5 5-5 5-5-5z" stroke="currentColor" stroke-width="0.8" /></svg>
+      <p>Write back any time, <a class="ink" href="/contact">here</a>.</p>
+      <p class="signature" aria-label="Ambrose">Ambrose</p>
+    </div>
   </main>
 
-  <SiteFooter />
+  <footer class="letter__foot">
+    <a class="ink" href="/about">About</a>
+    <a class="ink" href="https://github.com/avan36" rel="noopener">GitHub</a>
+    <a class="ink" href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
+    <a class="ink" href="/island">The island</a>
+  </footer>
 </Base>
 
+<script>
+  import { mountFullStop } from '../fullstop/arrive';
+  const box = document.querySelector<HTMLElement>('[data-fullstop]');
+  if (box) mountFullStop(box);
+</script>
+
 <style>
-  /* ---------- The peek: the island's hazy sky melts into the page ---------- */
-  .peek {
+  :global(body.letter) {
     position: relative;
-    display: block;
-    margin-top: calc(-1 * var(--space-5));
-    text-decoration: none;
+    overflow-x: clip;
+    background: var(--paper);
+    color: var(--paper-ink);
+    font-family: var(--font-letter);
+    font-weight: 300;
   }
-  .peek picture { display: block; overflow: hidden; }
-  .peek img {
-    width: 100%;
-    aspect-ratio: 1500 / 520;
-    max-height: 62vh;
-    object-fit: cover;
-    object-position: 50% 60%;
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 22%, #000 80%, transparent);
-    mask: linear-gradient(to bottom, transparent, #000 22%, #000 80%, transparent);
-    transition: transform 1400ms var(--ease-out);
-  }
-  .peek__cta {
-    position: absolute;
-    left: 50%;
-    bottom: 13%;
-    translate: -50% 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 13px 22px;
-    border-radius: var(--r-pill);
-    background: var(--bg-raised);
-    color: var(--ink);
-    font-weight: 650;
+  :global(html.fs-wait) [data-stop] { color: transparent; }
+
+  a { text-decoration: none; }
+  .sc { font-family: var(--font-letter-sc); letter-spacing: 0.06em; font-feature-settings: 'onum'; }
+  .muted { font-style: italic; color: var(--paper-ink-2); }
+
+  /* A link is underlined by a hairline that fills in on hover; a project's line is its own color. */
+  .ink {
+    --c: var(--paper-blue);
     white-space: nowrap;
-    box-shadow: var(--shadow-2);
-    transition: transform var(--dur-3) var(--ease-spring), box-shadow var(--dur-3) var(--ease-out);
+    background: linear-gradient(var(--c), var(--c)) 0 92% / 100% 1px no-repeat;
+    transition: background-size 0.5s var(--ease-out), color 0.3s;
   }
-  .peek__arrow { transition: transform var(--dur-3) var(--ease-spring); }
-  .peek:focus-visible { outline: none; }
-  .peek:focus-visible .peek__cta { outline: 3px solid var(--accent); outline-offset: 3px; }
-  @media (hover: hover) {
-    .peek:hover img { transform: scale(1.025); }
-    .peek:hover .peek__cta { transform: translateY(-2px); box-shadow: var(--shadow-3); }
-    .peek:hover .peek__arrow { transform: translateX(4px); }
+  .ink:hover {
+    background-size: 100% 40%;
+    background-image: linear-gradient(color-mix(in srgb, var(--c) 14%, transparent), color-mix(in srgb, var(--c) 14%, transparent));
   }
+  a:focus-visible, .again:focus-visible { outline: 1px solid var(--paper-blue); outline-offset: 5px; border-radius: 2px; }
+
+  /* ---------- The ribbon: a bookmark in the newest post ---------- */
+  .ribbon {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: clamp(20px, 9vw, 140px);
+    display: flex;
+    justify-content: center;
+    width: 34px;
+    height: 124px;
+    background: var(--ribbon);
+    box-shadow: inset -6px 0 0 rgba(43, 39, 34, 0.08);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+    transition: height 0.6s var(--ease-spring);
+  }
+  .ribbon__label {
+    margin-top: 18px;
+    writing-mode: vertical-rl;
+    font-size: 15px;
+    color: var(--paper);
+    opacity: 0;
+    transition: opacity 0.4s 0.1s;
+  }
+  .ribbon:hover, .ribbon:focus-visible { height: 172px; }
+  .ribbon:hover .ribbon__label, .ribbon:focus-visible .ribbon__label { opacity: 1; }
+  @media (max-width: 640px) { .ribbon { height: 92px; } }
+
+  .letter__page { max-width: 640px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 32px); }
 
   /* ---------- Hello ---------- */
-  .hello { display: grid; gap: var(--space-5); margin-top: var(--space-6); }
-  .hello__title { font-size: clamp(2.75rem, 1.6rem + 4.6vw, 5.25rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
-  .hello__text { display: grid; gap: var(--space-4); max-width: 38rem; }
-  .hello__lede { font-family: var(--font-read); font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.55rem); line-height: 1.45; }
-  .hello__body { font-family: var(--font-read); font-size: clamp(1.08rem, 1rem + 0.3vw, 1.2rem); line-height: 1.6; color: var(--ink-2); }
-  .hello__links { display: flex; flex-wrap: wrap; gap: var(--space-5); }
-
-  /* ---------- Sections ---------- */
-  .home__section { margin-top: clamp(var(--space-8), 9vw, var(--space-9)); scroll-margin-top: var(--space-6); }
-  .home__h2 { font-size: var(--step-3); font-weight: 720; letter-spacing: -0.03em; }
-  .home__head { display: grid; align-content: start; gap: var(--space-3); }
-  .home__head p { color: var(--ink-2); }
-  .home__split { display: grid; gap: var(--space-6); }
-
-  /* ---------- Writing ---------- */
-  .writing {
-    display: grid;
-    gap: var(--space-7);
-    padding: clamp(24px, 4.5vw, 56px);
-    border-radius: var(--r-lg);
-    background: var(--bg-sunken);
-  }
-  .writing__intro { margin-top: var(--space-3); max-width: 30ch; font-family: var(--font-read); font-size: clamp(1.1rem, 1.02rem + 0.3vw, 1.25rem); line-height: 1.45; color: var(--ink-2); }
-  .posts { margin: 0; padding: 0; list-style: none; }
-  .post { position: relative; display: grid; gap: var(--space-2); padding-block: var(--space-5); border-bottom: 1px solid var(--line-strong); }
-  .post:first-child { padding-top: 0; }
-  .post__date { font-size: var(--step--1); font-weight: 550; font-variant-numeric: tabular-nums lining-nums; color: var(--ink-2); }
-  .post__title { font-size: var(--step-2); font-weight: 680; letter-spacing: -0.022em; line-height: 1.12; }
-  .post__title a {
-    text-decoration: underline transparent 2px;
-    text-underline-offset: 0.16em;
-    transition: text-decoration-color var(--dur-2);
-  }
-  .post__title a::after { content: ''; position: absolute; inset: 0; }
-  .post:hover .post__title a { text-decoration-color: var(--accent); }
-  .post__title a:focus-visible { outline: none; }
-  .post:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
-  .post__desc { font-family: var(--font-read); font-size: 1.08rem; line-height: 1.5; color: var(--ink-2); }
-  .writing__all { margin-top: var(--space-5); }
-
-  /* ---------- Work ---------- */
-  .work { display: grid; margin: 0; padding: 0; list-style: none; }
-  .work__item {
+  .hello {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-4);
-    height: 100%;
-    padding-block: var(--space-4);
-    border-bottom: 1px solid var(--line);
-    text-decoration: none;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(120px, 18vw, 240px) 0 clamp(96px, 12vw, 150px);
+    text-align: center;
   }
-  .work__glyph {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
+  .hello__name { position: relative; animation: fade 1.4s var(--ease-out) both; }
+  h1 {
+    font-family: var(--font-letter);
+    font-weight: 300;
+    font-size: clamp(36px, calc(6.4vw + 14px), 80px);
+    line-height: 1;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+  }
+  .ch { display: inline-block; white-space: pre; transform-origin: 50% 100%; }
+  .mark { display: inline-block; width: 0; height: 0; }
+  .ball, .tittle, .thread { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+  .ball, .tittle { width: 8px; height: 8px; border-radius: 50%; background: var(--paper-ink); }
+  .ball { will-change: transform; }
+  .thread {
+    width: 1px;
+    height: 1600px;
+    transform-origin: 50% 100%;
+    background: linear-gradient(to top, rgba(43, 39, 34, 0.55), rgba(43, 39, 34, 0.3) 18%, rgba(43, 39, 34, 0) 70%);
+  }
+  /* The full stop is a button: press it and it comes in again. */
+  .again {
+    position: absolute;
+    right: -32px;
+    bottom: -14px;
     width: 44px;
     height: 44px;
-    border-radius: 14px;
-    background: var(--c);
-    color: #fff;
-    transition: transform var(--dur-3) var(--ease-spring);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.3s;
   }
-  .work__item:hover .work__glyph { transform: rotate(-8deg) scale(1.08); }
-  .work__text { display: grid; gap: 1px; min-width: 0; }
-  .work__name { font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
-  .work__blurb { font-size: var(--step--1); line-height: 1.35; color: var(--ink-2); }
+  .again:hover { background-color: rgba(47, 61, 107, 0.07); }
 
-  /* ---------- What I care about ---------- */
-  .cares { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
-  .care__title { font-size: var(--step-1); font-weight: 700; letter-spacing: -0.02em; }
-  .care__body { margin-top: var(--space-2); font-family: var(--font-read); font-size: 1.1rem; line-height: 1.55; color: var(--ink-2); }
+  .ornament { color: var(--ribbon); }
+  .ornament--first { margin: 40px 0 34px; animation: rule 1.2s 0.5s var(--ease-out) both; }
+  .hello__intro {
+    max-width: 560px;
+    font-size: clamp(19px, 1rem + 0.6vw, 24px);
+    line-height: 1.65;
+    text-wrap: balance;
+    animation: fade 1.4s 0.2s var(--ease-out) both;
+  }
 
-  @media (min-width: 760px) {
-    .work { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); }
-    .cares { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
+  /* ---------- Writing ---------- */
+  .writing__title {
+    margin-bottom: 18px;
+    font-family: var(--font-letter);
+    font-size: 22px;
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: 0;
+    color: var(--paper-ink-2);
   }
-  @media (min-width: 960px) {
-    .hello { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-7); align-items: start; }
-    .writing { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-8); }
-    .home__split { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--space-7); }
+  .posts { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .post {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--paper-line);
   }
-  @media (max-width: 640px) {
-    .peek img { aspect-ratio: 1000 / 680; max-height: none; object-position: 50% 50%; }
-    .peek__cta { bottom: 5%; padding: 11px 18px; font-size: var(--step--1); }
+  .post__title {
+    display: inline-block;
+    font-size: clamp(21px, 1.1rem + 0.9vw, 27px);
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    transition: transform 0.5s var(--ease-out), color 0.3s;
+  }
+  .post__date {
+    flex: 0 0 auto;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--paper-ink-2);
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s;
+  }
+  .post:hover .post__title { transform: translateX(6px); color: var(--paper-blue); }
+  .post:hover .post__date { color: var(--paper-blue); }
+  .writing__all { margin-top: 26px; font-size: 20px; }
+  .writing__all .ink { color: var(--paper-ink-2); }
+
+  /* ---------- Making ---------- */
+  .making {
+    margin-top: clamp(88px, 10vw, 112px);
+    scroll-margin-top: 30vh;
+    text-align: center;
+    font-size: clamp(20px, 1rem + 0.7vw, 24px);
+    line-height: 1.75;
+    text-wrap: balance;
+  }
+
+  /* ---------- Closing ---------- */
+  .closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(80px, 9vw, 104px) 0 clamp(88px, 10vw, 120px);
+    text-align: center;
+    font-size: clamp(20px, 1rem + 0.7vw, 24px);
+  }
+  .closing .ornament { margin-bottom: 56px; }
+  .signature {
+    margin-top: 8px;
+    font-family: var(--font-hand);
+    font-size: clamp(68px, 3rem + 3vw, 88px);
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--paper-blue);
+    animation: write 2.4s 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+
+  .letter__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 28px;
+    padding: 0 20px 44px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+  }
+  .letter__foot .ink { color: var(--paper-ink-2); }
+
+  @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes rule { from { opacity: 0; transform: scaleX(0.2); } }
+  @media (prefers-reduced-motion: reduce) {
+    .hello__name, .ornament--first, .hello__intro, .signature { animation: none; }
+    .ribbon, .ribbon__label, .ink, .post__title, .post__date { transition: none; }
   }
 </style>

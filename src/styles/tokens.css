@@ -39,11 +39,23 @@
   --flag-purple: #9b4f96;
   --flag-blue: #0038a8;
 
+  /* The home page is a letter: warm paper, ink, a blue for links and the
+     signature, and an oxblood ribbon. */
+  --paper: #f6f1e7;
+  --paper-ink: #2b2722;
+  --paper-ink-2: #6b6359; /* 5.2:1 on --paper */
+  --paper-line: rgba(43, 39, 34, 0.12);
+  --paper-blue: #2f3d6b;
+  --ribbon: #8a3b2e;
+
   /* Type */
   --font-display: 'Bricolage Grotesque Variable', ui-rounded, system-ui, sans-serif;
   --font-ui: 'Bricolage Grotesque Variable', system-ui, -apple-system, sans-serif;
   --font-read: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-letter: 'Spectral', 'Iowan Old Style', Georgia, serif;
+  --font-letter-sc: 'Spectral SC', 'Spectral', Georgia, serif;
+  --font-hand: 'Mrs Saint Delafield', 'Snell Roundhand', cursive;
 
   --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.94rem);
   --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.13rem);
