@@ -31,10 +31,15 @@ const { title, description, image, type, canonical, home = false } = Astro.props
   {!home && <header class="letter-head"><a class="sc" href="/" aria-label="Ambrose Vannier, home">Ambrose Vannier</a></header>}
   <slot />
   <footer class="letter-foot">
-    <a class="ink" href="/blog">Writing</a>
+    <a class="ink ink--more" href="/blog">Writing</a>
     <a class="ink" href="/about">About</a>
     <a class="ink" href="https://github.com/avan36" rel="noopener">GitHub</a>
     <a class="ink" href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
-    <a class="ink" href="/island">The island</a>
+    <a class="ink ink--island" href="/island">The island</a>
   </footer>
 </Base>
+
+<script>
+  import { mountDelight } from '../components/letter/delight';
+  mountDelight();
+</script>

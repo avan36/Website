@@ -50,6 +50,8 @@ const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   <meta slot="head" property="article:published_time" content={isoDate(date)} />
   <meta slot="head" property="article:author" content="Ambrose Vannier" />
 
+  <span class="reading-ribbon" data-reading-ribbon aria-hidden="true"></span>
+
   <article class="post">
     <header class="post-head">
       <p class="post-meta sc">
@@ -134,6 +136,33 @@ const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   }
   .post-head :global(.post-rule) { margin-top: 36px; animation: letter-rule 1.2s 0.4s var(--ease-out) both; }
 
+  /* A bookmark at the right edge that grows as you read. */
+  .reading-ribbon {
+    --read: 0;
+    position: fixed;
+    z-index: 5;
+    top: 0;
+    right: clamp(24px, 6vw, 120px);
+    width: 22px;
+    height: calc(36px + var(--read) * 130px);
+    background: var(--ribbon);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+    transform-origin: 50% 0;
+    transition: height 0.25s ease-out;
+    pointer-events: none;
+  }
+  @media (max-width: 900px) { .reading-ribbon { display: none; } }
+
+  /* The first letter of a post, set large in the ribbon's red. */
+  .post :global(.prose > p:first-child::first-letter) {
+    float: left;
+    margin: 0.08em 0.1em 0 0;
+    font-size: 3.3em;
+    font-weight: 300;
+    line-height: 0.82;
+    color: var(--ribbon);
+  }
+
   .post-end {
     display: flex;
     flex-direction: column;
@@ -180,6 +209,6 @@ const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   }
   @media (prefers-reduced-motion: reduce) {
     .post-title, .post-standfirst, .post-head :global(.post-rule) { animation: none; }
-    .post-pager__title { transition: none; }
+    .post-pager__title, .reading-ribbon { transition: none; }
   }
 </style>

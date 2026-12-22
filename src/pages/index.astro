@@ -8,7 +8,7 @@ import Letter from '../layouts/Letter.astro';
 import Ornament from '../components/letter/Ornament.astro';
 import Signature from '../components/letter/Signature.astro';
 import { TOY_WORDS } from '../components/letter/wordToys';
-import { getPosts, isoDate, formatDayMonth, postUrl } from '../components/blog/posts';
+import { getPosts, isoDate, formatDayMonth, postUrl, readingMinutes } from '../components/blog/posts';
 import { intro } from '../data/about';
 import { person, projects } from '../data/projects';
 import { jsonLdText, personNode } from '../data/jsonld';
@@ -69,26 +69,26 @@ for (let i = 1; i < introParts.length; i += 2) {
           <li>
             <a class="letter-row post" href={postUrl(post)}>
               <span class="letter-row__title">{post.data.title}</span>
-              <time class="letter-row__date" datetime={isoDate(post.data.date)}>{formatDayMonth(post.data.date)}</time>
+              <span class="letter-row__date"><time class="letter-row__when" datetime={isoDate(post.data.date)}>{formatDayMonth(post.data.date)}</time><span class="letter-row__alt" aria-hidden="true">{readingMinutes(post.body)} min read</span></span>
             </a>
           </li>
         ))}
       </ul>
-      <p class="writing__all"><a class="ink ink--quiet" href="/blog">All writing</a></p>
+      <p class="writing__all"><a class="ink ink--quiet ink--more" href="/blog">All writing</a></p>
     </section>
 
     <p class="making" id="work">
       <span class="letter-muted">And making</span>{' '}
       {projects.map((p, i) => (
         <Fragment>
-          <a class="ink" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < projects.length - 2 ? ', ' : i === projects.length - 2 ? ' and ' : '.'}
+          <a class="ink ink--sun" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < projects.length - 2 ? ', ' : i === projects.length - 2 ? ' and ' : '.'}
         </Fragment>
       ))}
     </p>
 
     <div class="closing">
       <Ornament class="ornament--close" />
-      <p>Write back any time, <a class="ink" href="/contact">here</a>.</p>
+      <p>Write back any time, <a class="ink ink--mail" href="/contact">here</a>.</p>
       <p class="sig"><Signature /></p>
     </div>
   </main>
@@ -120,7 +120,24 @@ for (let i = 1; i < introParts.length; i += 2) {
     background: var(--ribbon);
     box-shadow: inset -6px 0 0 rgba(43, 39, 34, 0.08);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+    transform-origin: 50% 0;
     transition: height 0.6s var(--ease-spring);
+    animation: ribbon-sway 2.8s 0.4s ease-out both;
+  }
+  .ribbon:hover { animation: ribbon-flutter 0.9s ease-in-out; }
+  /* It swings a little when the page opens, as if the book were just set down. */
+  @keyframes ribbon-sway {
+    0% { transform: rotate(0); }
+    18% { transform: rotate(4deg); }
+    40% { transform: rotate(-2.6deg); }
+    62% { transform: rotate(1.4deg); }
+    82% { transform: rotate(-0.5deg); }
+    100% { transform: rotate(0); }
+  }
+  @keyframes ribbon-flutter {
+    0%, 100% { transform: rotate(0); }
+    30% { transform: rotate(-2deg); }
+    65% { transform: rotate(1.5deg); }
   }
   .ribbon__label {
     margin-top: 18px;
@@ -155,6 +172,7 @@ for (let i = 1; i < introParts.length; i += 2) {
   }
   .ch { display: inline-block; white-space: pre; transform-origin: 50% 100%; }
   .mark { display: inline-block; width: 0; height: 0; }
+  [data-stop] { display: inline-block; transform-origin: 50% 100%; }
   .ball, .tittle, .thread { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
   .ball, .tittle { width: 8px; height: 8px; border-radius: 50%; background: var(--paper-ink); }
   .ball { will-change: transform; }
@@ -252,6 +270,6 @@ for (let i = 1; i < introParts.length; i += 2) {
 
   @media (prefers-reduced-motion: reduce) {
     .hello__name, .hello__intro, .hello :global(.ornament--first) { animation: none; }
-    .ribbon, .ribbon__label { transition: none; }
+    .ribbon, .ribbon__label { transition: none; animation: none; }
   }
 </style>

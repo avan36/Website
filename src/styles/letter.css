@@ -131,3 +131,130 @@ body.letter .kicker {
   font-feature-settings: 'onum';
   color: var(--paper-ink-2);
 }
+
+/* ---------- Delight (delight.ts and friends). Still with reduced motion. ---------- */
+
+body.letter ::selection { background: color-mix(in srgb, var(--paper-blue) 18%, transparent); }
+
+/* A soft ring of ink where you press. */
+.ink-ring {
+  position: fixed;
+  z-index: 50;
+  width: 64px;
+  height: 64px;
+  border: 1.5px solid var(--paper-blue);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Things drift up as you reach them; a list's rows one after another. */
+html.motion .reveal { transition: opacity 0.9s var(--ease-out) var(--rd, 0ms), transform 0.9s var(--ease-out) var(--rd, 0ms); }
+html.motion .reveal:not(.is-in) { opacity: 0; transform: translateY(12px); }
+html.motion .ornament.reveal:not(.is-in) { transform: scaleX(0.3); }
+
+.wave { display: inline-block; white-space: pre; }
+
+/* The ornament: its diamond turns over when you find it. */
+.ornament .ornament__gem { transform-box: fill-box; transform-origin: center; transition: transform 0.7s var(--ease-spring); }
+.ornament .ornament__rule { transform-box: fill-box; transform-origin: center; transition: transform 0.7s var(--ease-out); }
+.ornament:hover .ornament__gem { transform: rotate(90deg) scale(1.3); }
+.ornament:hover .ornament__rule { transform: scaleX(1.25); }
+
+/* A row you point at gets a small ribbon-red dot in the margin. */
+.letter-row { position: relative; }
+.letter-row::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: calc(10px + 0.62em);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ribbon);
+  opacity: 0;
+  transform: translateX(-8px) scale(0.3);
+  transition: opacity 0.35s, transform 0.5s var(--ease-spring);
+}
+.letter-row:hover::before { opacity: 1; transform: none; }
+/* Its date turns into how long it takes to read. */
+.letter-row__date { display: inline-grid; justify-items: end; }
+.letter-row__date > * { grid-area: 1 / 1; transition: opacity 0.35s, transform 0.45s var(--ease-out); }
+.letter-row__alt { opacity: 0; transform: translateY(5px); white-space: nowrap; }
+.letter-row:hover .letter-row__alt { opacity: 1; transform: none; }
+.letter-row:hover .letter-row__when { opacity: 0; transform: translateY(-5px); }
+
+/* Link flourishes. */
+.ink--more { position: relative; }
+.ink--more::after { content: '→'; position: absolute; left: calc(100% + 0.3em); opacity: 0; transform: translateX(-6px); transition: opacity 0.3s, transform 0.5s var(--ease-spring); }
+.ink--more:hover::after { opacity: 1; transform: none; }
+/* "here": an envelope pops up out of it. */
+.ink--mail, .ink--island { position: relative; }
+.ink--mail::after, .ink--island::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: var(--ribbon);
+  opacity: 0;
+}
+.ink--mail::after {
+  left: 50%;
+  bottom: 100%;
+  width: 0.95em;
+  height: 0.68em;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Cpath d='M2 1h24a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm1.4 2L14 11 24.6 3H3.4zM3 5.2V17h22V5.2l-11 8.3L3 5.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Cpath d='M2 1h24a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm1.4 2L14 11 24.6 3H3.4zM3 5.2V17h22V5.2l-11 8.3L3 5.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: translate(-50%, 8px) rotate(-10deg) scale(0.5);
+  transition: opacity 0.3s, transform 0.6s var(--ease-spring);
+}
+.ink--mail:hover::after { opacity: 1; transform: translate(-50%, -4px) rotate(6deg) scale(1); }
+/* "The island": a little boat sails along the line. */
+.ink--island::after {
+  left: 0;
+  bottom: 0.3em;
+  width: 1.3em;
+  height: 1.15em;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M9 0v11H3zM10.5 2.5V11H17zM1 12.5h18l-3 4.5H4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M9 0v11H3zM10.5 2.5V11H17zM1 12.5h18l-3 4.5H4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: var(--sea);
+  transform: translate(-0.4em, 0);
+}
+.ink--island:hover::after { animation: sail 1.8s ease-in-out both; }
+@keyframes sail {
+  0% { opacity: 0; transform: translate(-0.4em, 0) rotate(0); }
+  15% { opacity: 1; }
+  40% { transform: translate(calc(50% + 1.4em), -1px) rotate(-6deg); }
+  70% { transform: translate(calc(100% + 2.4em), 1px) rotate(5deg); opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(100% + 3.4em), 0) rotate(0); }
+}
+
+/* The letterhead breathes out a little when you point at it. */
+.letter-head a { transition: color 0.3s, letter-spacing 0.6s var(--ease-out); }
+.letter-head a:hover { letter-spacing: 0.1em; }
+.letter-head { animation: letter-fade 1s var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-ring { display: none; }
+  .letter-row::before, .letter-row__date > *, .ink--more::after, .ink--mail::after, .ornament *, .letter-head, .letter-head a { transition: none; animation: none; }
+  .ink--island:hover::after { animation: none; }
+}
+
+/* A project's name raises a small sun in its own color. */
+.ink--sun { position: relative; }
+.ink--sun::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent);
+  opacity: 0;
+  transform: translateY(10px) scale(0.2);
+  transition: opacity 0.3s, transform 0.6s var(--ease-spring);
+  pointer-events: none;
+}
+.ink--sun:hover::before { opacity: 1; transform: translateY(-2px) scale(1); }
+@media (prefers-reduced-motion: reduce) { .ink--sun::before { transition: none; } }
