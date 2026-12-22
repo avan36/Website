@@ -46,38 +46,30 @@ const initial = guestbook.slice(0, GUESTBOOK_SHOWN);
 </section>
 
 <style>
-  .gb {
-    display: grid;
-    gap: var(--space-4);
-    width: 100%;
-    margin-top: var(--space-6);
-    padding: clamp(20px, 3.5vw, 28px);
-    border-radius: var(--r-lg);
-    background: color-mix(in oklab, var(--sky) 16%, var(--bg-raised));
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sea) 18%, transparent);
-  }
-  .gb__title { font-size: var(--step-1); font-weight: 700; letter-spacing: -0.02em; }
-  .gb__lede { color: var(--ink-2); }
-  .gb__empty { font-family: var(--font-read); font-style: italic; color: var(--ink-3); }
+  /* Set like a postscript to the letter: a centered heading, notes on slips of paper. */
+  .gb { display: grid; gap: var(--space-4); width: 100%; }
+  .gb__title { font-family: var(--font-letter); font-size: clamp(1.7rem, 1.4rem + 1vw, 2.1rem); font-weight: 300; text-align: center; }
+  .gb__lede { font-family: var(--font-letter); font-style: italic; font-size: 19px; line-height: 1.5; color: var(--paper-ink-2); text-align: center; text-wrap: balance; }
+  .gb__empty { font-family: var(--font-letter); font-style: italic; font-size: 18px; color: var(--paper-ink-2); text-align: center; }
 
   .gb__notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
   /* Rolled-up notes, as if just pulled from the bottle. */
   .gb__note {
     padding: var(--space-3) var(--space-4);
     border-radius: 4px;
-    background: #fff6df;
-    color: #3b3224;
-    box-shadow: var(--shadow-1), inset 0 0 0 1px #ecdcb6;
+    background: #fbf6e8;
+    color: var(--paper-ink);
+    box-shadow: 0 1px 0 rgba(43, 39, 34, 0.06), 0 8px 18px -12px rgba(43, 39, 34, 0.35), inset 0 0 0 1px rgba(43, 39, 34, 0.08);
     rotate: -0.6deg;
   }
   .gb__note:nth-child(2n) { rotate: 0.8deg; }
-  .gb__msg { font-family: var(--font-read); font-size: var(--step-0); line-height: 1.4; overflow-wrap: anywhere; }
-  .gb__sig { margin-top: var(--space-1); font-size: var(--step--1); font-weight: 600; color: #6b5b3e; }
+  .gb__msg { font-family: var(--font-letter); font-size: 19px; line-height: 1.45; overflow-wrap: anywhere; }
+  .gb__sig { margin-top: var(--space-1); font-family: var(--font-letter); font-style: italic; font-size: 16px; color: var(--paper-ink-2); }
 
-  .gb__form { display: grid; gap: var(--space-3); }
+  .gb__form { display: grid; gap: var(--space-5); margin-top: var(--space-3); }
   .gb__field { display: grid; gap: var(--space-1); }
   .gb__field label { font-size: var(--step--1); font-weight: 650; color: var(--ink-2); }
-  .gb__opt { font-weight: 500; color: var(--ink-3); }
+  .gb__opt { font-weight: 400; color: var(--paper-ink-2); opacity: 0.8; }
   .gb__field input {
     width: 100%;
     padding: 11px 14px;
@@ -100,7 +92,7 @@ const initial = guestbook.slice(0, GUESTBOOK_SHOWN);
   .gb__submit[disabled] { opacity: 0.7; cursor: progress; }
   .gb__status { flex: 1 1 180px; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); }
   .gb__status.is-error { color: color-mix(in oklab, var(--coral) 75%, var(--ink)); }
-  .gb__status.is-sent { color: var(--sea-deep); }
+  .gb__status.is-sent { color: var(--paper-blue); }
   :global(:root[data-theme='dark']) .gb__status.is-sent { color: var(--sky); }
   @media (prefers-color-scheme: dark) {
     :global(:root:not([data-theme='light'])) .gb__status.is-sent { color: var(--sky); }

@@ -29,12 +29,12 @@ const SIGNUP_OPEN = true;
   }
   .signup__label {
     display: block;
-    margin-block-end: var(--space-3);
+    margin-block-end: var(--space-1);
     font-size: var(--step--1);
     font-weight: 650;
     color: var(--ink-2);
   }
-  .signup__row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .signup__row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-5); }
   .signup__email {
     flex: 1 1 14rem;
     min-width: 0;
@@ -67,8 +67,9 @@ const SIGNUP_OPEN = true;
     display: none;
     margin-block-start: var(--space-6);
     scroll-margin-block-start: 100vh; /* Keeps the page at the top. */
-    font-family: var(--font-ui);
-    font-weight: 650;
+    font-family: var(--font-letter, var(--font-ui));
+    font-style: italic;
+    font-size: 19px;
     color: var(--ink);
   }
   .signup__done:target { display: block; }
