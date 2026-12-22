@@ -166,7 +166,7 @@ Visit at any hour you like: `?time=22:00` sets the island's clock to ten tonight
 
 The 3D island gets a little polish over the picture. The top and bottom of the view soften, like looking at a model on a table. Bright things glow: sun glints on the sea by day, and windows, lamps and fireflies after dark. The colours follow the hour, warm by day and cool by night, with soft dark corners. Inside a building the blur eases off.
 
-It's tuned to the device. Computers get all of it, phones get a lighter version, and with reduced motion it's off. If the island starts to stutter for a few seconds, it quietly steps down a level, and then down to none. To pick for yourself, add `?fx=high`, `?fx=lite` or `?fx=off`, or name the effects you want, like `?fx=bloom,grade` (the others are `tilt`).
+It's tuned to the device. Computers get all of it, phones get a lighter version, and with reduced motion it's off. If the island starts to stutter for a few seconds, it quietly steps down a level, then down to none, and then draws at fewer pixels (2x to 1.5x to 1.25x to 1x). While its window isn't the one you're using, it draws about 30 frames a second instead of every frame. To pick for yourself, add `?fx=high`, `?fx=lite` or `?fx=off`, or name the effects you want, like `?fx=bloom,grade` (the others are `tilt`).
 
 ### Little London
 
@@ -302,7 +302,7 @@ Renderers are loaded with `import()` only when chosen, so someone reading the li
 
 | View | Folder | What it is |
 | --- | --- | --- |
-| Island | `src/renderers/island` | three.js, procedural low-poly, instanced vegetation, shader water; the bridges (Tower Bridge too) in `world/bridges.ts`, the gates on them in `play/gate.ts`, the islet games' props in `play/isletProps.ts`, the glass tower in `landmarks/skyscraper.ts`, people out walking in `play/wanderers.ts` (one kit mesh each), the bus, its road, its stop and the zebra crossing in `world/bus.ts` (its body is a solid box that moves with it; the train's cars have one each, in `world/commute.ts`); the effects over the picture in `fx/` (`post.ts` draws them with the `postprocessing` library, and its `FX` object holds every value worth tuning by eye; `quality.ts` picks the level and steps it down when frames run slow) |
+| Island | `src/renderers/island` | three.js, procedural low-poly, instanced vegetation, shader water; the bridges (Tower Bridge too) in `world/bridges.ts`, the gates on them in `play/gate.ts`, the islet games' props in `play/isletProps.ts`, the glass tower in `landmarks/skyscraper.ts`, people out walking in `play/wanderers.ts` (one kit mesh each), the bus, its road, its stop and the zebra crossing in `world/bus.ts` (its body is a solid box that moves with it; the train's cars have one each, in `world/commute.ts`); the effects over the picture in `fx/` (`post.ts` draws them with the `postprocessing` library, and its `FX` object holds every value worth tuning by eye; `quality.ts` picks the level, steps it down when frames run slow, and then lowers the pixel ratio) |
 | Map | `src/renderers/map` | Canvas 2D pixel art drawn from the same height field; a shut gate is stamped across its deck (`map/gate.ts`); people out walking in `wanderers.ts`; the train and the bus drawn from above each frame and solid to walk into, the railway and the bus's road painted into the ground (`commute.ts`) |
 | Text | `src/renderers/text` | A pure parser/engine with tests, and a terminal UI |
 | List | `src/components/island/ListView.astro` | Server-rendered HTML: the no-JS, reduced-motion and search-engine view |

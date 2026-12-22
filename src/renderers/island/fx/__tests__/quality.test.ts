@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FrameWatch, pickQuality, stepDown } from '../quality';
+import { FrameWatch, lowerPixelRatio, pickQuality, stepDown } from '../quality';
 
 const base = { search: '', mobile: false, reducedMotion: false };
 
@@ -72,5 +72,18 @@ describe('FrameWatch', () => {
     expect(w.add(0)).toBe(false);
     expect(w.add(Number.NaN)).toBe(false);
     expect(w.add(-1)).toBe(false);
+  });
+});
+
+describe('lowerPixelRatio', () => {
+  it('draws at fewer pixels one step at a time, down to 1x', () => {
+    expect(lowerPixelRatio(2)).toBe(1.5);
+    expect(lowerPixelRatio(1.75)).toBe(1.5);
+    expect(lowerPixelRatio(1.5)).toBe(1.25);
+    expect(lowerPixelRatio(1.25)).toBe(1);
+  });
+  it('stops at 1x', () => {
+    expect(lowerPixelRatio(1)).toBeNull();
+    expect(lowerPixelRatio(0.8)).toBeNull();
   });
 });

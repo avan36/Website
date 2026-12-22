@@ -112,7 +112,12 @@ function readingRibbon() {
     }
     if (read < 1) done = false;
   };
-  addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+  let queued = false;
+  addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  }, { passive: true });
   addEventListener('resize', update);
   update();
 }
