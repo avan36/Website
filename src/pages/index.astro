@@ -214,10 +214,8 @@ for (let i = 1; i < introParts.length; i += 2) {
     display: inline-block;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    background: radial-gradient(circle, rgba(47, 61, 107, 0.35) 0.6px, transparent 0.9px) 0 94% / 4px 2px repeat-x;
-    transition: color 0.3s;
   }
-  .toy:hover { color: var(--paper-blue); }
+  /* No underline and no hover color: they read as plain words, a surprise for whoever taps one. */
   .toy :global(.toy__ch) { display: inline-block; white-space: pre; }
   .toy :global(.toy__bit) { position: absolute; pointer-events: none; }
   .toy :global(.toy__caret) { left: 0; top: 12%; width: 1.5px; height: 76%; background: var(--paper-blue); }
