@@ -122,5 +122,48 @@ export function mountFullStop(box: HTMLElement) {
   }
 
   again.addEventListener('click', () => play(150));
+
+  // The letters give a little under the pointer or a finger, like keys.
+  for (const c of chars) {
+    c.addEventListener('pointerenter', () => {
+      if (reduce.matches || anims.length || !c.textContent?.trim()) return;
+      c.animate([
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(0.04em) rotate(-1.5deg)', offset: 0.2 },
+        { transform: 'translateY(-0.015em)', offset: 0.55 },
+        { transform: 'translateY(0)' },
+      ], { duration: 480, easing: 'cubic-bezier(.3,.7,.4,1)' });
+    });
+  }
+
+  // Press "." anywhere and the full stop comes in again.
+  addEventListener('keydown', (e) => {
+    if (e.key !== '.' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
+    play(150);
+  });
+
+  // Sit still for a while and it gives a small hop, to say it can be pressed. Twice at most.
+  let hops = 0, idle = 0;
+  const wait = () => {
+    clearTimeout(idle);
+    if (hops < 2) idle = window.setTimeout(hop, 16000);
+  };
+  const hop = () => {
+    if (reduce.matches || anims.length || document.hidden || stop.style.color) return wait();
+    hops++;
+    stop.animate([
+      { transform: 'translateY(0) scale(1, 1)' },
+      { transform: 'translateY(0) scale(1.3, 0.7)', offset: 0.14 },
+      { transform: 'translateY(-0.2em) scale(0.85, 1.15)', offset: 0.42 },
+      { transform: 'translateY(0) scale(1.25, 0.75)', offset: 0.68 },
+      { transform: 'translateY(-0.04em) scale(0.95, 1.05)', offset: 0.84 },
+      { transform: 'translateY(0) scale(1, 1)' },
+    ], { duration: 760, easing: 'ease-out' });
+    wait();
+  };
+  for (const ev of ['pointermove', 'scroll', 'keydown', 'touchstart']) addEventListener(ev, wait, { passive: true });
+  wait();
+
   play(650);
 }
