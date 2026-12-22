@@ -80,6 +80,9 @@ Patterns from this site that are worth carrying into anything new:
 Things that worked here and could be borrowed, remixed or taken further:
 
 - **A calm front door.** The home page is a letter: warm paper, Spectral, a bookmark ribbon in the newest post, the writing and the projects, and a signature. No header. The island is one link away at the foot, at `/island`.
+- **One letter, everywhere.** The writing and the project pages share the home page's look: paper, Spectral, a letterhead instead of a menu. Posts end signed.
+- **A signature that writes itself.** Traced from the font into a pen path, so it's written stroke by stroke, in order, when you reach it. Tap it to watch again.
+- **Words you can tap.** In the line about me, software retypes itself, developer gets braces, product bursts into every project's color, manager alphabetizes itself, tools tighten, apps get a badge, care floats a heart.
 - **The full stop arrives.** In "Hi, I'm Ambrose." the full stop comes in by itself, with real physics, a different way each visit: onto the b, skipping like a stone, leaping from the i, or swinging in on a thread. Press it to see the next.
 - **A portfolio you can walk.** Every project is a building: the journal is a cabin, the taste app a taproom, the etymology site an old library, the privacy research a lighthouse, the classroom app a schoolhouse, the packaging scanner a recycling depot, the tree of life an ancient tree (`landmark` in the pack).
 - **Hidden lost words.** Eight words English dropped, from Etymon's museum, tucked into the scenery where they belong. Find them all and night falls.

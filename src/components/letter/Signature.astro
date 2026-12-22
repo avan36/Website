@@ -1,0 +1,47 @@
+---
+// "Ambrose", written in. The ink is the glyphs of Mrs Saint Delafield, drawn
+// as paths (signature.ts), revealed along a pen's path through them, stroke by
+// stroke, once it scrolls into view. Press it and it writes itself again.
+// With reduced motion or without JavaScript it's simply there.
+import { viewBox, penWidth, ink, strokes } from './signature';
+
+const id = `pen-${Math.random().toString(36).slice(2, 8)}`;
+const [x, y, w, h] = viewBox.split(' ');
+---
+<span class="signature" data-signature role="img" aria-label="Ambrose">
+  <svg viewBox={viewBox} aria-hidden="true">
+    <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
+      {strokes.map((s) => (
+        <path d={s.d} pathLength="1" fill="none" stroke="#fff" stroke-width={penWidth} stroke-linecap="round" stroke-linejoin="round" style={`--d:${s.delay}s;--t:${s.dur}s`} />
+      ))}
+    </mask>
+    <path class="signature__ink" d={ink} mask={`url(#${id})`} />
+  </svg>
+</span>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  for (const el of document.querySelectorAll<HTMLElement>('[data-signature]')) {
+    const write = () => {
+      if (reduce.matches) return;
+      el.classList.remove('is-writing');
+      void el.getBoundingClientRect();
+      el.classList.add('is-writing');
+    };
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { write(); seen.disconnect(); }
+    }, { threshold: 0.7 });
+    seen.observe(el);
+    el.addEventListener('click', write);
+  }
+</script>
+
+<style>
+  .signature { display: inline-block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  svg { display: block; height: 0.8em; width: auto; overflow: visible; }
+  .signature__ink { fill: var(--paper-blue); }
+  path[pathLength] { stroke-dasharray: 1 1; }
+  :global(html.motion) .signature:not(.is-writing) path[pathLength] { stroke-dashoffset: 1; }
+  .is-writing path[pathLength] { animation: pen var(--t) var(--d) cubic-bezier(0.45, 0.05, 0.55, 0.95) both; }
+  @keyframes pen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+</style>

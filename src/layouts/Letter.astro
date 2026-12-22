@@ -1,0 +1,40 @@
+---
+// The letter: the layout the home page, the writing and the project pages
+// share (src/styles/letter.css). No header bar: other pages carry the name at
+// the top like a letterhead, and every page ends with the same few links.
+import '@fontsource/spectral/latin-300.css';
+import '@fontsource/spectral/latin-300-italic.css';
+import '@fontsource/spectral/latin-400.css';
+import '@fontsource/spectral/latin-400-italic.css';
+import '@fontsource/spectral/latin-500.css';
+import '@fontsource/spectral-sc/latin-400.css';
+import '../styles/letter.css';
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  type?: 'website' | 'article';
+  canonical?: string;
+  /** The home page has no letterhead: it opens with "Hi, I'm Ambrose." */
+  home?: boolean;
+}
+const { title, description, image, type, canonical, home = false } = Astro.props;
+---
+<Base title={title} description={description} image={image} type={type} canonical={canonical} theme="light" bodyClass="letter">
+  <script is:inline slot="head">
+    // Things that write or arrive by themselves wait for this; with reduced motion they're simply there.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+  </script>
+  <slot name="head" slot="head" />
+  {!home && <header class="letter-head"><a class="sc" href="/" aria-label="Ambrose Vannier, home">Ambrose Vannier</a></header>}
+  <slot />
+  <footer class="letter-foot">
+    <a class="ink" href="/blog">Writing</a>
+    <a class="ink" href="/about">About</a>
+    <a class="ink" href="https://github.com/avan36" rel="noopener">GitHub</a>
+    <a class="ink" href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
+    <a class="ink" href="/island">The island</a>
+  </footer>
+</Base>

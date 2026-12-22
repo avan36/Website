@@ -1,15 +1,13 @@
 ---
 // Home: a letter. "Hi, I'm Ambrose." and its full stop, which arrives by
-// itself (src/fullstop/), then the writing, what I've made, and a signature.
-// No header: a bookmark ribbon marks the newest post. The island lives at
-// /island, linked from the foot of the page.
-import '@fontsource/spectral/latin-300.css';
-import '@fontsource/spectral/latin-300-italic.css';
-import '@fontsource/spectral/latin-400.css';
-import '@fontsource/spectral/latin-400-italic.css';
-import '@fontsource/spectral-sc/latin-400.css';
-import '@fontsource/mrs-saint-delafield/latin-400.css';
-import Base from '../layouts/Base.astro';
+// itself (src/fullstop/), then the writing, what I've made, and a signature
+// that writes itself in. Tap the words of the intro: each does something small
+// (src/components/letter/wordToys.ts). No header: a bookmark ribbon marks the
+// newest post. The island lives at /island, linked from the foot of the page.
+import Letter from '../layouts/Letter.astro';
+import Ornament from '../components/letter/Ornament.astro';
+import Signature from '../components/letter/Signature.astro';
+import { TOY_WORDS } from '../components/letter/wordToys';
 import { getPosts, isoDate, formatDayMonth, postUrl } from '../components/blog/posts';
 import { intro } from '../data/about';
 import { person, projects } from '../data/projects';
@@ -18,12 +16,21 @@ import { jsonLdText, personNode } from '../data/jsonld';
 const posts = (await getPosts()).slice(0, 4);
 const newest = posts[0];
 const chars = "Hi, I'm Ambrose".split('');
+// The intro, with its toy words picked out.
+const toyWord = new RegExp(`\\b(${TOY_WORDS.join('|')})\\b`);
+// A toy word keeps the punctuation after it, so a line never starts with a full stop.
+const introParts = intro.split(toyWord).map((text, i) => ({ text, toy: i % 2 === 1, tail: '' }));
+for (let i = 1; i < introParts.length; i += 2) {
+  const next = introParts[i + 1];
+  const tail = next?.text.match(/^[.,;:!?]+/)?.[0] ?? '';
+  introParts[i].tail = tail;
+  if (next) next.text = next.text.slice(tail.length);
+}
 ---
-<Base
+<Letter
+  home
   title={`${person.name} · ${person.role}`}
   description="Ambrose Vannier is a software developer and product manager. Read his writing, see the apps and research he's made, or walk around it all as a tiny island."
-  theme="light"
-  bodyClass="letter"
 >
   <script slot="head" type="application/ld+json" set:html={jsonLdText(personNode())} />
   <script is:inline slot="head">
@@ -51,27 +58,27 @@ const chars = "Hi, I'm Ambrose".split('');
         <span class="ball" data-ball aria-hidden="true"></span>
         <button class="again" type="button" data-again aria-label="Bring the full stop in again"></button>
       </div>
-      <svg class="ornament ornament--first" width="64" height="14" viewBox="0 0 64 14" fill="none" aria-hidden="true"><path d="M0 7h24M40 7h24" stroke="currentColor" stroke-width="0.8" /><path d="M32 2l5 5-5 5-5-5z" stroke="currentColor" stroke-width="0.8" /></svg>
-      <p class="hello__intro">{intro}</p>
+      <Ornament class="ornament--first" />
+      <p class="hello__intro" data-word-toys data-colors={projects.map((p) => p.hex).join(',')}>{introParts.map((part) => part.toy ? <span class="nowrap"><span class="toy" data-toy={part.text}>{part.text}</span>{part.tail}</span> : part.text)}</p>
     </header>
 
     <section class="writing" aria-labelledby="writing-title">
-      <h2 class="writing__title" id="writing-title">Lately I've been writing</h2>
-      <ul class="posts" role="list">
+      <h2 class="letter-label" id="writing-title">Lately I've been writing</h2>
+      <ul class="letter-list" role="list">
         {posts.map((post) => (
           <li>
-            <a class="post" href={postUrl(post)}>
-              <span class="post__title">{post.data.title}</span>
-              <time class="post__date" datetime={isoDate(post.data.date)}>{formatDayMonth(post.data.date)}</time>
+            <a class="letter-row post" href={postUrl(post)}>
+              <span class="letter-row__title">{post.data.title}</span>
+              <time class="letter-row__date" datetime={isoDate(post.data.date)}>{formatDayMonth(post.data.date)}</time>
             </a>
           </li>
         ))}
       </ul>
-      <p class="writing__all"><a class="ink" href="/blog">All writing</a></p>
+      <p class="writing__all"><a class="ink ink--quiet" href="/blog">All writing</a></p>
     </section>
 
     <p class="making" id="work">
-      <span class="muted">And making</span>{' '}
+      <span class="letter-muted">And making</span>{' '}
       {projects.map((p, i) => (
         <Fragment>
           <a class="ink" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < projects.length - 2 ? ', ' : i === projects.length - 2 ? ' and ' : '.'}
@@ -80,53 +87,25 @@ const chars = "Hi, I'm Ambrose".split('');
     </p>
 
     <div class="closing">
-      <svg class="ornament" width="64" height="14" viewBox="0 0 64 14" fill="none" aria-hidden="true"><path d="M0 7h24M40 7h24" stroke="currentColor" stroke-width="0.8" /><path d="M32 2l5 5-5 5-5-5z" stroke="currentColor" stroke-width="0.8" /></svg>
+      <Ornament class="ornament--close" />
       <p>Write back any time, <a class="ink" href="/contact">here</a>.</p>
-      <p class="signature" aria-label="Ambrose">Ambrose</p>
+      <p class="sig"><Signature /></p>
     </div>
   </main>
 
-  <footer class="letter__foot">
-    <a class="ink" href="/about">About</a>
-    <a class="ink" href="https://github.com/avan36" rel="noopener">GitHub</a>
-    <a class="ink" href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
-    <a class="ink" href="/island">The island</a>
-  </footer>
-</Base>
+</Letter>
 
 <script>
   import { mountFullStop } from '../fullstop/arrive';
+  import { mountWordToys } from '../components/letter/wordToys';
   const box = document.querySelector<HTMLElement>('[data-fullstop]');
   if (box) mountFullStop(box);
+  const words = document.querySelector<HTMLElement>('[data-word-toys]');
+  if (words) mountWordToys(words);
 </script>
 
 <style>
-  :global(body.letter) {
-    position: relative;
-    overflow-x: clip;
-    background: var(--paper);
-    color: var(--paper-ink);
-    font-family: var(--font-letter);
-    font-weight: 300;
-  }
   :global(html.fs-wait) [data-stop] { color: transparent; }
-
-  a { text-decoration: none; }
-  .sc { font-family: var(--font-letter-sc); letter-spacing: 0.06em; font-feature-settings: 'onum'; }
-  .muted { font-style: italic; color: var(--paper-ink-2); }
-
-  /* A link is underlined by a hairline that fills in on hover; a project's line is its own color. */
-  .ink {
-    --c: var(--paper-blue);
-    white-space: nowrap;
-    background: linear-gradient(var(--c), var(--c)) 0 92% / 100% 1px no-repeat;
-    transition: background-size 0.5s var(--ease-out), color 0.3s;
-  }
-  .ink:hover {
-    background-size: 100% 40%;
-    background-image: linear-gradient(color-mix(in srgb, var(--c) 14%, transparent), color-mix(in srgb, var(--c) 14%, transparent));
-  }
-  a:focus-visible, .again:focus-visible { outline: 1px solid var(--paper-blue); outline-offset: 5px; border-radius: 2px; }
 
   /* ---------- The ribbon: a bookmark in the newest post ---------- */
   .ribbon {
@@ -165,7 +144,7 @@ const chars = "Hi, I'm Ambrose".split('');
     padding: clamp(120px, 18vw, 240px) 0 clamp(96px, 12vw, 150px);
     text-align: center;
   }
-  .hello__name { position: relative; animation: fade 1.4s var(--ease-out) both; }
+  .hello__name { position: relative; animation: letter-fade 1.4s var(--ease-out) both; }
   h1 {
     font-family: var(--font-letter);
     font-weight: 300;
@@ -201,55 +180,53 @@ const chars = "Hi, I'm Ambrose".split('');
   }
   .again:hover { background-color: rgba(47, 61, 107, 0.07); }
 
-  .ornament { color: var(--ribbon); }
-  .ornament--first { margin: 40px 0 34px; animation: rule 1.2s 0.5s var(--ease-out) both; }
+  .hello :global(.ornament--first) { margin: 40px 0 34px; animation: letter-rule 1.2s 0.5s var(--ease-out) both; }
   .hello__intro {
     max-width: 560px;
     font-size: clamp(19px, 1rem + 0.6vw, 24px);
     line-height: 1.65;
     text-wrap: balance;
-    animation: fade 1.4s 0.2s var(--ease-out) both;
+    animation: letter-fade 1.4s 0.2s var(--ease-out) both;
   }
 
-  /* ---------- Writing ---------- */
-  .writing__title {
-    margin-bottom: 18px;
-    font-family: var(--font-letter);
-    font-size: 22px;
-    font-weight: 400;
-    font-style: italic;
-    letter-spacing: 0;
-    color: var(--paper-ink-2);
-  }
-  .posts { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .post {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--paper-line);
-  }
-  .post__title {
+  /* ---------- The words you can tap ---------- */
+  .nowrap { white-space: nowrap; }
+  .toy {
+    position: relative;
     display: inline-block;
-    font-size: clamp(21px, 1.1rem + 0.9vw, 27px);
-    font-weight: 400;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
-    transition: transform 0.5s var(--ease-out), color 0.3s;
-  }
-  .post__date {
-    flex: 0 0 auto;
-    font-family: var(--font-ui);
-    font-size: 13px;
-    color: var(--paper-ink-2);
-    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    background: radial-gradient(circle, rgba(47, 61, 107, 0.35) 0.6px, transparent 0.9px) 0 94% / 4px 2px repeat-x;
     transition: color 0.3s;
   }
-  .post:hover .post__title { transform: translateX(6px); color: var(--paper-blue); }
-  .post:hover .post__date { color: var(--paper-blue); }
+  .toy:hover { color: var(--paper-blue); }
+  .toy :global(.toy__ch) { display: inline-block; white-space: pre; }
+  .toy :global(.toy__bit) { position: absolute; pointer-events: none; }
+  .toy :global(.toy__caret) { left: 0; top: 12%; width: 1.5px; height: 76%; background: var(--paper-blue); }
+  .toy :global(.toy__brace) { top: -0.06em; font-family: var(--font-mono); font-size: 0.9em; color: var(--paper-blue); }
+  .toy :global(.toy__brace--l) { right: calc(100% + 3px); }
+  .toy :global(.toy__brace--r) { left: calc(100% + 3px); }
+  .toy :global(.toy__confetti) { left: 50%; top: 40%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; }
+  .toy :global(.toy__spark) { right: -0.7em; top: -0.5em; font-size: 0.6em; color: var(--ribbon); }
+  .toy :global(.toy__badge) {
+    right: -0.75em;
+    top: -0.45em;
+    min-width: 1.2em;
+    height: 1.2em;
+    padding: 0 0.3em;
+    border-radius: 0.6em;
+    background: var(--ribbon);
+    color: var(--paper);
+    font-family: var(--font-ui);
+    font-size: 0.5em;
+    font-weight: 600;
+    line-height: 1.2em;
+    text-align: center;
+  }
+  .toy :global(.toy__heart) { left: 50%; top: -0.3em; width: 0.7em; height: 0.64em; margin-left: -0.35em; color: var(--ribbon); }
+
+  /* ---------- Writing ---------- */
   .writing__all { margin-top: 26px; font-size: 20px; }
-  .writing__all .ink { color: var(--paper-ink-2); }
 
   /* ---------- Making ---------- */
   .making {
@@ -266,37 +243,15 @@ const chars = "Hi, I'm Ambrose".split('');
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: clamp(80px, 9vw, 104px) 0 clamp(88px, 10vw, 120px);
+    padding-top: clamp(80px, 9vw, 104px);
     text-align: center;
     font-size: clamp(20px, 1rem + 0.7vw, 24px);
   }
-  .closing .ornament { margin-bottom: 56px; }
-  .signature {
-    margin-top: 8px;
-    font-family: var(--font-hand);
-    font-size: clamp(68px, 3rem + 3vw, 88px);
-    font-weight: 400;
-    line-height: 1.1;
-    color: var(--paper-blue);
-    animation: write 2.4s 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
-  }
+  .closing :global(.ornament--close) { margin-bottom: 56px; }
+  .sig { margin-top: 14px; font-size: clamp(68px, 3rem + 3vw, 88px); line-height: 1; }
 
-  .letter__foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px 28px;
-    padding: 0 20px 44px;
-    font-family: var(--font-ui);
-    font-size: 13px;
-  }
-  .letter__foot .ink { color: var(--paper-ink-2); }
-
-  @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-  @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
-  @keyframes rule { from { opacity: 0; transform: scaleX(0.2); } }
   @media (prefers-reduced-motion: reduce) {
-    .hello__name, .ornament--first, .hello__intro, .signature { animation: none; }
-    .ribbon, .ribbon__label, .ink, .post__title, .post__date { transition: none; }
+    .hello__name, .hello__intro, .hello :global(.ornament--first) { animation: none; }
+    .ribbon, .ribbon__label { transition: none; }
   }
 </style>

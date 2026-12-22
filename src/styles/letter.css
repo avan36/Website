@@ -1,0 +1,133 @@
+/* The letter: the look the home page, the writing and the project pages share.
+   Warm paper, Spectral, a blue for links and the signature, an oxblood ribbon.
+   Under body.letter the shared tokens are remapped, so every component on a
+   letter page (toys, screenshots, the ticket) takes the paper and the type. */
+
+body.letter {
+  --bg: var(--paper);
+  --bg-raised: #fbf8f2;
+  --bg-sunken: #eee7da;
+  --ink: var(--paper-ink);
+  --ink-2: #4d463e;
+  --ink-3: var(--paper-ink-2);
+  --line: var(--paper-line);
+  --line-strong: rgba(43, 39, 34, 0.2);
+  --accent: var(--paper-blue);
+  --accent-ink: var(--paper);
+  --font-display: var(--font-letter);
+  --font-read: var(--font-letter);
+  /* What the blog's prose reads for links, small meta text and rules. */
+  --link: var(--paper-blue);
+  --muted: var(--paper-ink-2);
+  --rule: var(--paper-line);
+
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--font-letter);
+  font-weight: 300;
+  /* Only 300 to 500 are loaded: never fake a bold. */
+  font-synthesis-weight: none;
+}
+body.letter :is(h1, h2, h3, h4) { letter-spacing: -0.01em; }
+
+body.letter a { text-decoration: none; }
+body.letter a:focus-visible,
+body.letter button:focus-visible { outline: 1px solid var(--paper-blue); outline-offset: 5px; border-radius: 2px; }
+
+/* Small capitals, with old-style figures. */
+.sc { font-family: var(--font-letter-sc); font-weight: 400; letter-spacing: 0.06em; font-feature-settings: 'onum'; }
+.letter-muted { font-style: italic; color: var(--paper-ink-2); }
+
+/* A link is underlined by a hairline that fills in on hover. --c colors it:
+   a project's line is its own color. */
+.ink {
+  --c: var(--paper-blue);
+  white-space: nowrap;
+  background: linear-gradient(var(--c), var(--c)) 0 92% / 100% 1px no-repeat;
+  transition: background-size 0.5s var(--ease-out), color 0.3s;
+}
+.ink:hover {
+  background-size: 100% 40%;
+  background-image: linear-gradient(color-mix(in srgb, var(--c) 14%, transparent), color-mix(in srgb, var(--c) 14%, transparent));
+}
+.ink--quiet { color: var(--paper-ink-2); }
+
+/* The heading over a list, as in "Lately I've been writing". */
+.letter-label {
+  margin: 0 0 18px;
+  font-family: var(--font-letter);
+  font-size: 22px;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0;
+  color: var(--paper-ink-2);
+}
+
+/* A list of titles on hairlines, with dates at the right. */
+.letter-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.letter-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--paper-line);
+  color: var(--paper-ink);
+}
+.letter-row__title {
+  display: inline-block;
+  font-size: clamp(21px, 1.1rem + 0.9vw, 27px);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  transition: transform 0.5s var(--ease-out), color 0.3s;
+}
+.letter-row__date {
+  flex: 0 0 auto;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-ink-2);
+  transition: color 0.3s;
+}
+.letter-row:hover .letter-row__title { transform: translateX(6px); color: var(--paper-blue); }
+.letter-row:hover .letter-row__date { color: var(--paper-blue); }
+
+/* The name at the top of every page but the home page: a letterhead, not a menu. */
+.letter-head {
+  display: flex;
+  justify-content: center;
+  padding: clamp(28px, 5vw, 44px) 20px 0;
+}
+.letter-head a { font-size: 15px; color: var(--paper-ink-2); transition: color 0.3s; }
+.letter-head a:hover { color: var(--paper-blue); }
+
+.letter-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 28px;
+  padding: clamp(96px, 12vw, 140px) 20px 44px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+.letter-foot .ink { color: var(--paper-ink-2); }
+
+@keyframes letter-fade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes letter-rule { from { opacity: 0; transform: scaleX(0.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .ink, .letter-row__title, .letter-row__date, .letter-head a { transition: none; }
+}
+
+/* The site's kickers ("See it", "In the app"), in the letter's small capitals. */
+body.letter .kicker {
+  font-family: var(--font-letter-sc);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-feature-settings: 'onum';
+  color: var(--paper-ink-2);
+}
