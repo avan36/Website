@@ -15,6 +15,8 @@ import { jsonLdText, personNode } from '../data/jsonld';
 
 const posts = (await getPosts()).slice(0, 4);
 const newest = posts[0];
+const current = projects.filter((p) => !p.past);
+const past = projects.filter((p) => p.past);
 const chars = "Hi, I'm Ambrose".split('');
 // The intro, with its toy words picked out.
 const toyWord = new RegExp(`\\b(${TOY_WORDS.join('|')})\\b`);
@@ -79,12 +81,22 @@ for (let i = 1; i < introParts.length; i += 2) {
 
     <p class="making" id="work">
       <span class="letter-muted">And making</span>{' '}
-      {projects.map((p, i) => (
-        <Fragment>
-          <a class="ink ink--sun" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < projects.length - 2 ? ', ' : i === projects.length - 2 ? ' and ' : '.'}
-        </Fragment>
+      {current.map((p, i) => (
+        <Fragment><a class="ink ink--sun" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < current.length - 1 ? ', ' : ' '}</Fragment>
       ))}
+      and <a class="ink ink--sun" href="https://iblinked.app" rel="noopener" style="--c:#ff8a5f">Blink</a>, with <a class="ink" href="https://jeremyzay.com" rel="noopener">Jeremy</a>.
     </p>
+
+    <section class="past" aria-labelledby="past-title">
+      <h2 class="letter-label" id="past-title">Past projects</h2>
+      <p>
+        {past.map((p, i) => (
+          <Fragment>
+            <a class="ink ink--sun" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < past.length - 2 ? ', ' : i === past.length - 2 ? ' and ' : '.'}
+          </Fragment>
+        ))}
+      </p>
+    </section>
 
     <div class="closing">
       <Ornament class="ornament--close" />
@@ -253,6 +265,9 @@ for (let i = 1; i < introParts.length; i += 2) {
     line-height: 1.75;
     text-wrap: balance;
   }
+
+  /* ---------- Past projects ---------- */
+  .past { margin-top: clamp(56px, 7vw, 72px); text-align: center; font-size: 19px; line-height: 1.75; text-wrap: balance; }
 
   /* ---------- Closing ---------- */
   .closing {

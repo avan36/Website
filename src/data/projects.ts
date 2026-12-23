@@ -26,6 +26,8 @@ export type Project = {
   shots: Shot[];
   credits?: { src: string; alt: string; width: number; height: number }[];
   creditLine?: string;
+  /** Finished with: the home page lists it under "Past projects". */
+  past?: boolean;
 };
 
 export const projects: Project[] = [
@@ -81,6 +83,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'map-of-evolution',
+    past: true,
     name: 'Map of Evolution',
     headline: 'Four billion years on one screen.',
     blurb: 'The whole tree of life, from the first cell to you.',
@@ -106,6 +109,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'etymon',
+    past: true,
     name: 'Etymon',
     headline: 'Where every English word came from.',
     blurb: 'An animated history of English, one word at a time.',
@@ -131,6 +135,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'privacy-research',
+    past: true,
     name: 'Global Privacy Control',
     headline: 'Holding the web accountable.',
     blurb: 'A crawler that checked 11,000+ sites for privacy compliance.',
@@ -163,6 +168,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'quizmate',
+    past: true,
     name: 'QuizMate',
     headline: 'Lessons and quizzes in minutes.',
     blurb: 'A learning app for the classroom.',
@@ -184,6 +190,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'eqoscan',
+    past: true,
     name: 'eQoScan',
     headline: 'Scan a product, see its packaging footprint.',
     blurb: 'A WesHack winner that helps you cut down on the waste you bring home.',
