@@ -35,13 +35,24 @@ export interface Collider {
   box?: Box;
 }
 
-/** Patch a material so its geometry sways (by height²) and grows in. */
+/**
+ * Patch a material so its geometry sways (by height²) and grows in. How much
+ * and how fast are uniforms, not numbers written into the shader, so every
+ * sway shares one program (fewer shaders to build before the island shows).
+ * They're rounded as the numbers in the shader used to be.
+ */
 export function swayPatch(uniforms: SharedUniforms, sway: number, speed = 1.3) {
+  const uSwaySpeed = { value: Number(speed.toFixed(3)) };
+  const uSwayX = { value: Number(sway.toFixed(5)) };
+  const uSwayZ = { value: Number((sway * 0.6).toFixed(5)) };
   return (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uGrow = uniforms.uGrow;
+    shader.uniforms.uSwaySpeed = uSwaySpeed;
+    shader.uniforms.uSwayX = uSwayX;
+    shader.uniforms.uSwayZ = uSwayZ;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uGrow;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uGrow;\nuniform float uSwaySpeed;\nuniform float uSwayX;\nuniform float uSwayZ;')
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `#include <begin_vertex>
@@ -56,10 +67,10 @@ export function swayPatch(uniforms: SharedUniforms, sway: number, speed = 1.3) {
         float gs = 1.0 + 2.9 * gb * gb * gb + 1.9 * gb * gb;
         transformed *= gs;
         float hy = max(transformed.y, 0.0);
-        float ph = uTime * ${speed.toFixed(3)} + iPos.x * 0.37 + iPos.z * 0.23;
+        float ph = uTime * uSwaySpeed + iPos.x * 0.37 + iPos.z * 0.23;
         float sw = sin(ph) + 0.35 * sin(ph * 2.3 + 1.7);
-        transformed.x += sw * hy * hy * ${sway.toFixed(5)};
-        transformed.z += cos(ph * 0.8) * hy * hy * ${(sway * 0.6).toFixed(5)};`,
+        transformed.x += sw * hy * hy * uSwayX;
+        transformed.z += cos(ph * 0.8) * hy * hy * uSwayZ;`,
       );
   };
 }
@@ -67,10 +78,10 @@ export function swayPatch(uniforms: SharedUniforms, sway: number, speed = 1.3) {
 export function swayMaterials(uniforms: SharedUniforms, sway: number, speed?: number, opts: { flat?: boolean } = {}) {
   const mat = new MeshStandardMaterial({ vertexColors: true, flatShading: opts.flat ?? true, roughness: 0.9, metalness: 0 });
   mat.onBeforeCompile = swayPatch(uniforms, sway, speed);
-  mat.customProgramCacheKey = () => `sway-${sway}-${speed}`;
+  mat.customProgramCacheKey = () => 'sway';
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
   depth.onBeforeCompile = swayPatch(uniforms, sway, speed);
-  depth.customProgramCacheKey = () => `sway-depth-${sway}-${speed}`;
+  depth.customProgramCacheKey = () => 'sway-depth';
   return { mat, depth };
 }
 
