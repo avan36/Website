@@ -11,6 +11,7 @@ import { Sound } from './audio';
 import { PORTAL_COLOR, portalExit, portalOf } from './portal';
 import { createUI } from './ui';
 import { probeGL } from './glcontext';
+import { isMobile, startGround } from './island/world/terrainJob';
 import type { Renderer, RendererContext, RendererHandle, ViewId } from './types';
 
 const LOADERS: Record<Exclude<ViewId, 'list'>, () => Promise<Renderer>> = {
@@ -58,6 +59,10 @@ const local = kv('local');
 const session = kv('session');
 
 const world = readWorld();
+// The 3D island's ground takes a while to work out: a worker starts on it now.
+if (html.dataset.view === 'island' && html.classList.contains('isl-gl')) {
+  startGround(world, isMobile(matchMedia('(hover: none) and (pointer: coarse)').matches));
+}
 const geo = readGeo();
 const store = createStore(world);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

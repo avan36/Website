@@ -56,7 +56,9 @@ import { ACTIVITIES, GATES, groundAt, heightAt, HUB, isSwimmable, isWalkable, LA
 import { Wanderers } from './play/wanderers';
 import { fitScale, frameRoom } from './interior/frame';
 import { buildInterior, type Interior } from './interior/room';
-import { buildHeightTexture, buildTerrain, pressGround, TERRAIN_SIZE } from './world/terrain';
+import { buildHeightTexture, buildTerrain, fillGround, groundHere, pressGround } from './world/terrain';
+import { HEIGHT_EXTENT, HEIGHT_RES } from './world/terrainData';
+import { isMobile, takeGround } from './world/terrainJob';
 import { buildSky, HORIZON } from './world/sky';
 import { buildWater, waveHeight } from './world/water';
 import { createPost } from './fx/post';
@@ -184,7 +186,7 @@ const POP_OUT = 0.5;
 
 export async function createGame(o: GameOptions): Promise<GameHandle> {
   const { stage, touch } = o;
-  const mobile = touch || Math.min(window.innerWidth, window.innerHeight) < 600;
+  const mobile = isMobile(touch);
 
   /** The room you're in, when you're inside a building (see "Inside a building" below). */
   let room: Interior | null = null;
@@ -279,12 +281,16 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
   const island = new Group();
   island.name = 'island';
   scene.add(island);
-  const terrain = buildTerrain(mobile);
+  // The ground's numbers come from a worker that started while the page loaded:
+  // everything else is built meanwhile, and they go in before the first frame.
+  const groundJob = takeGround(mobile);
+  const terrain = buildTerrain();
   island.add(terrain);
   const nature = buildNature(uniforms, mobile);
   island.add(nature.group);
   // The seabed's texture reaches a little past the land, so the shallows round the furthest islets are baked in too.
-  const height = buildHeightTexture(mobile ? 380 : 448, TERRAIN_SIZE * 1.26);
+  const heightRes = mobile ? HEIGHT_RES.phone : HEIGHT_RES.full;
+  const height = buildHeightTexture(heightRes, HEIGHT_EXTENT);
   const water = buildWater(height, sunDir, mobile);
   scene.add(water.mesh);
   const ambient = buildAmbient();
@@ -1449,6 +1455,21 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
   // The room's lamp is the only point light the island ever has, and the
   // first time it shines every lit material needs its shaders built for it:
   // do that out of sight while the house opens, so the glide doesn't stutter.
+  /**
+   * Build the scene's shaders ahead of time, for where it's really drawn: the
+   * effects' buffer when they're on (shaders differ for it: linear color, no
+   * tone mapping), or the screen. Built for the wrong one, the first frame
+   * would build them all again. three.js picks them as it's called, so the
+   * target only needs to be set for the call itself.
+   */
+  function compileFor(lights?: Scene) {
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(post.target);
+    const job = renderer.compileAsync(scene, camera, lights);
+    renderer.setRenderTarget(was);
+    return job;
+  }
+
   const warmScene = new Scene();
   warmScene.add(new PointLight('#ffffff', 0));
   let warmed = false;
@@ -1459,7 +1480,7 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
       warmed = true;
       if (!destroyed) done();
     };
-    renderer.compileAsync(scene, camera, warmScene).then(ok, ok);
+    compileFor(warmScene).then(ok, ok);
   }
 
   /** In through the door: the house starts opening up round you. */
@@ -2111,6 +2132,9 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
     post.render();
   };
 
+  // The ground, from the worker (or worked out here if it couldn't).
+  fillGround(terrain, height, (await groundJob) ?? groundHere(mobile, heightRes, HEIGHT_EXTENT));
+
   // Inside a building in another view: already in here, with the house open round you.
   if (startInside) cutInside(startInside, true);
 
@@ -2120,7 +2144,7 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
   const later = [night.group, ...words.group.children, ...(fishing?.group.children ?? [])].filter((x) => !x.visible);
   later.forEach((x) => (x.visible = true));
   try {
-    await renderer.compileAsync(scene, camera);
+    await Promise.all([compileFor(), post.warm()]);
   } catch {
     /* fall back to compiling on first render */
   }

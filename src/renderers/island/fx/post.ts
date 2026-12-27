@@ -5,8 +5,8 @@
 // vignette. How much of it runs is up to quality.ts; at 'off' the scene is
 // drawn straight to the screen, exactly as it was before any of this.
 
-import { ACESFilmicToneMapping, HalfFloatType, NoToneMapping, Uniform, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three';
-import { BloomEffect, Effect, EffectComposer, EffectPass, KernelSize, RenderPass, TiltShiftEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
+import { ACESFilmicToneMapping, HalfFloatType, Mesh, NoToneMapping, OrthographicCamera, Scene, Uniform, Vector3, type BufferGeometry, type Camera, type Material, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+import { BloomEffect, Effect, EffectComposer, EffectPass, KernelSize, Pass, RenderPass, TiltShiftEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
 import type { Effect as EffectName, Level } from './quality';
 
 /** Everything worth tuning by eye, in one place. Day and night values are blended by how dark it is. */
@@ -90,6 +90,14 @@ export interface Post {
   /** How dark it is (0 day, 1 night), and whether you're inside a building. */
   update(o: { dark: number; inside: boolean; portrait: boolean }, dt: number): void;
   readonly level: Level;
+  /**
+   * Where the scene itself is drawn: the effects' buffer (linear color, tone
+   * mapped later), or null for straight to the screen. Shaders built ahead of
+   * time have to be built for this, or the first frame builds them again.
+   */
+  readonly target: WebGLRenderTarget | null;
+  /** Build the effects' own shaders ahead of time, side by side, as the scene's are (so the first frame doesn't). */
+  warm(): Promise<void>;
   readonly effects: readonly EffectName[];
   dispose(): void;
 }
@@ -177,6 +185,46 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Camera
     },
     get level() {
       return level;
+    },
+    get target() {
+      return composer?.inputBuffer ?? null;
+    },
+    warm() {
+      if (!composer) return Promise.resolve();
+      // Every shader the passes and their effects hold (the glow's blur has a
+      // few, swapped in turn), found by looking through them. The last pass
+      // draws to the screen and the rest to buffers, and a shader is built for
+      // one or the other, so each is built for where its pass draws.
+      const screen = new Scene();
+      const buffers = new Scene();
+      const seen = new Set<object>();
+      const look = (o: unknown, toScreen: boolean, depth: number) => {
+        if (!o || typeof o !== 'object' || seen.has(o) || depth > 3) return;
+        seen.add(o);
+        const x = o as Record<string, unknown> & { isMaterial?: boolean; isObject3D?: boolean; isTexture?: boolean; isWebGLRenderTarget?: boolean; isWebGLRenderer?: boolean; isCamera?: boolean; isBufferGeometry?: boolean };
+        if (x.isMaterial) {
+          // The one big triangle every pass draws with (shared, and missing from the library's types).
+          const mesh = new Mesh((Pass as unknown as { fullscreenGeometry: BufferGeometry }).fullscreenGeometry, x as unknown as Material);
+          mesh.frustumCulled = false;
+          (toScreen ? screen : buffers).add(mesh);
+          return;
+        }
+        if (x.isObject3D || x.isTexture || x.isWebGLRenderTarget || x.isWebGLRenderer || x.isCamera || x.isBufferGeometry) return;
+        if (o instanceof Pass) {
+          look(o.fullscreenMaterial, toScreen && o.renderToScreen, depth + 1);
+          toScreen = false;
+        }
+        for (const v of Array.isArray(o) ? o : Object.values(x)) look(v, toScreen, depth + 1);
+      };
+      for (const pass of composer.passes) look(pass, pass.renderToScreen, 0);
+      const camera = new OrthographicCamera();
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(null);
+      const a = renderer.compileAsync(screen, camera);
+      renderer.setRenderTarget(composer.inputBuffer);
+      const b = renderer.compileAsync(buffers, camera);
+      renderer.setRenderTarget(was);
+      return Promise.all([a, b]).then(() => undefined);
     },
     get effects() {
       return effects;
