@@ -10,6 +10,7 @@ import { createStore } from '../world/store';
 import { Sound } from './audio';
 import { PORTAL_COLOR, portalExit, portalOf } from './portal';
 import { createUI } from './ui';
+import { probeGL } from './glcontext';
 import type { Renderer, RendererContext, RendererHandle, ViewId } from './types';
 
 const LOADERS: Record<Exclude<ViewId, 'list'>, () => Promise<Renderer>> = {
@@ -21,6 +22,14 @@ const VIEWS: ViewId[] = ['island', 'map', 'text', 'list'];
 const NAMES: Record<ViewId, string> = { island: 'Island', map: 'Map', text: 'Text adventure', list: 'List' };
 
 const html = document.documentElement;
+// Start fetching the chosen view's code now, while the page reads the world and
+// builds its HUD below; mount() picks up the same import when it's ready for it.
+{
+  const first = html.dataset.view;
+  if (first === 'map' || first === 'text' || (first === 'island' && html.classList.contains('isl-gl'))) {
+    LOADERS[first]().catch(() => { /* mount() reports it */ });
+  }
+}
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const stage = $<HTMLElement>('#isl-stage')!;
 const wipe = $<HTMLElement>('#isl-wipe')!;
@@ -61,18 +70,8 @@ const announce = (msg: string) => {
 };
 const ui = createUI(world, store, announce);
 
-function hasWebGL() {
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2') || c.getContext('webgl');
-    if (!gl) return false;
-    (gl as WebGLRenderingContext).getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
-}
-const gl = hasWebGL();
+// When the 3D island comes first, the check opens the context it will draw with.
+const gl = probeGL(html.dataset.view === 'island');
 if (gl) html.classList.add('isl-gl');
 
 // ---------- Mounting ----------

@@ -112,12 +112,13 @@ export function createGeo(world: World) {
   });
   const hills = g.hills.map((h) => ({ ...byId.get(h.at)!.at, height: h.height, spread: h.spread }));
   const shores = (g.shores ?? []).map((s) => ({ theta: Math.atan2(s.toward.z, s.toward.x), reach: s.reach, spread: s.spread }));
+  const bulges = [...headlands, ...shores];
 
   /** The main island's coast: its radius at a bearing from the origin. */
   function coastRadius(theta: number) {
     let r = g.coast.radius;
     for (const w of g.coast.ripples) r += w.amp * Math.sin(w.freq * theta + w.phase);
-    for (const h of [...headlands, ...shores]) {
+    for (const h of bulges) {
       const d = wrapAngle(theta - h.theta);
       r += h.reach * Math.exp(-(d * d) / (2 * h.spread * h.spread));
     }
@@ -169,9 +170,10 @@ export function createGeo(world: World) {
   /** 0..1, how much of a rocky headland we're on. */
   function rockiness(x: number, z: number) {
     const dist = Math.hypot(x, z);
+    const theta = Math.atan2(z, x);
     let best = 0;
     for (const h of headlands) {
-      const d = wrapAngle(Math.atan2(z, x) - h.theta);
+      const d = wrapAngle(theta - h.theta);
       best = Math.max(best, Math.exp(-(d * d) / (2 * h.rocks * h.rocks)) * smoothstep(12, 18, dist));
     }
     return best;
@@ -225,12 +227,13 @@ export function createGeo(world: World) {
   const rw = g.railway;
   const rail = rw ? railLoop(rw) : null;
   const railSegs: Segment[] = rail ? rail.points.map((p, i) => { const q = rail.points[(i + 1) % rail.points.length]; return { ax: p.x, az: p.z, bx: q.x, bz: q.z }; }) : [];
+  const railNearest = nearestSegment(railSegs);
   /** Distance to the railway's centre line (Infinity if there isn't one). */
   function railDist(x: number, z: number) {
     if (!rail) return Infinity;
     // Cheap reject: far outside the loop's box.
     if (Math.abs(x - rw!.center.x) > rw!.rx + 6 || Math.abs(z - rw!.center.z) > rw!.rz + 6) return 6;
-    return segDist(railSegs, x, z);
+    return railNearest(x, z);
   }
 
   // ---------- The quay ----------
@@ -249,11 +252,12 @@ export function createGeo(world: World) {
   const rd = g.busRoute;
   const road = rd ? railLoop(rd) : null;
   const roadSegs: Segment[] = road ? road.points.map((p, i) => { const q = road.points[(i + 1) % road.points.length]; return { ax: p.x, az: p.z, bx: q.x, bz: q.z }; }) : [];
+  const roadNearest = nearestSegment(roadSegs);
   /** Distance to the middle of the bus's road (Infinity if there isn't one). */
   function roadDist(x: number, z: number) {
     if (!road) return Infinity;
     if (Math.abs(x - rd!.center.x) > rd!.rx + 6 || Math.abs(z - rd!.center.z) > rd!.rz + 6) return 6;
-    return segDist(roadSegs, x, z);
+    return roadNearest(x, z);
   }
   /**
    * The bus stop: how far round the road the bus stands at it (s), where that
@@ -300,8 +304,13 @@ export function createGeo(world: World) {
   function heightAt(x: number, z: number) {
     let h = rawHeight(x, z);
     for (const p of pads) {
-      const d = Math.hypot(x - p.x, z - p.z);
-      if (d < p.r + p.blend) h = lerp(h, p.h, 1 - smoothstep(p.r, p.r + p.blend, d));
+      const dx = x - p.x;
+      const dz = z - p.z;
+      const reach = p.r + p.blend;
+      // Clearly out of reach (with room for rounding): skip the square root.
+      if (dx * dx + dz * dz > reach * reach * (1 + 1e-9)) continue;
+      const d = Math.hypot(dx, dz);
+      if (d < reach) h = lerp(h, p.h, 1 - smoothstep(p.r, reach, d));
     }
     // The railway runs on a level bed that eases into the land either side.
     if (rail) {
@@ -567,17 +576,10 @@ export function createGeo(world: World) {
     points.slice(1).map((p, i) => ({ ax: points[i].x, az: points[i].z, bx: p.x, bz: p.z })),
   );
 
+  const pathNearest = nearestSegment(segments);
   /** Distance to the nearest path (or the edge of the hub's paving). */
   function pathDist(x: number, z: number) {
-    let best = Infinity;
-    for (const s of segments) {
-      const dx = s.bx - s.ax;
-      const dz = s.bz - s.az;
-      const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz));
-      const d = Math.hypot(x - (s.ax + dx * t), z - (s.az + dz * t));
-      if (d < best) best = d;
-    }
-    return Math.min(best, Math.hypot(x - hub.at.x, z - hub.at.z) - 2.6);
+    return Math.min(pathNearest(x, z), Math.hypot(x - hub.at.x, z - hub.at.z) - 2.6);
   }
 
   /** The place whose door is nearest, and how far away it is. */
@@ -730,13 +732,52 @@ export const STOP_OUT = 2.05;
 function segDist(segs: Segment[], x: number, z: number) {
   let best = Infinity;
   for (const s of segs) {
-    const dx = s.bx - s.ax;
-    const dz = s.bz - s.az;
-    const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz));
-    const d = Math.hypot(x - (s.ax + dx * t), z - (s.az + dz * t));
+    const d = toSegment(s, x, z);
     if (d < best) best = d;
   }
   return best;
+}
+
+function toSegment(s: Segment, x: number, z: number) {
+  const dx = s.bx - s.ax;
+  const dz = s.bz - s.az;
+  const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz));
+  return Math.hypot(x - (s.ax + dx * t), z - (s.az + dz * t));
+}
+
+/**
+ * segDist for a fixed set of segments, with the same answer but much less
+ * work: it skips every segment whose bounding box is already farther away
+ * than the best so far, and tries first the segment that was nearest last
+ * time (the island is sampled in sweeps, so neighbours share it). The island
+ * asks this hundreds of thousands of times while it builds.
+ */
+export function nearestSegment(segs: Segment[]) {
+  const n = segs.length;
+  const box = new Float64Array(n * 4);
+  segs.forEach((s, i) => {
+    box[i * 4] = Math.min(s.ax, s.bx);
+    box[i * 4 + 1] = Math.max(s.ax, s.bx);
+    box[i * 4 + 2] = Math.min(s.az, s.bz);
+    box[i * 4 + 3] = Math.max(s.az, s.bz);
+  });
+  let last = 0;
+  return (x: number, z: number) => {
+    let best = Infinity;
+    let bestI = last;
+    for (let k = 0; k < n; k++) {
+      const i = k === 0 ? last : k === last ? 0 : k;
+      const b = i * 4;
+      const ex = Math.max(box[b] - x, 0, x - box[b + 1]);
+      const ez = Math.max(box[b + 2] - z, 0, z - box[b + 3]);
+      // The segment is no nearer than its box: if the box is clearly farther than the best, so is the segment.
+      if (ex * ex + ez * ez > best * best * (1 + 1e-9)) continue;
+      const d = toSegment(segs[i], x, z);
+      if (d < best) (best = d), (bestI = i);
+    }
+    last = bestI;
+    return best;
+  };
 }
 
 function intersect(a: Segment, b: Segment): Vec2 | null {

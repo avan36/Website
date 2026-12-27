@@ -45,8 +45,9 @@ const { title, description, image, type, canonical, home = false, noindex = fals
     <a class="ink" href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
     <a class="ink ink--island" href="/island">The island</a>
     <p class="letter-foot__more">
-      <a href="/adventure">Adventure</a>
-      <a href="/colophon">How it works</a>
+      {/* The home page keeps to the letter: the adventure and how it works are a page further in. */}
+      {!home && <a href="/adventure">Adventure</a>}
+      {!home && <a href="/colophon">How it works</a>}
       <a href="/rss.xml">RSS</a>
     </p>
   </footer>
