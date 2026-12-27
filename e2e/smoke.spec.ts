@@ -159,13 +159,15 @@ test.describe('the home page', () => {
     await expect(page.locator('#work').getByRole('link', { name: 'middle place' })).toHaveAttribute('href', '/work/middle-place');
   });
 
-  test('the home page leaves the adventure and how it works to the pages further in', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('.letter-foot a[href="/rss.xml"]')).toBeAttached();
-  await expect(page.locator('a[href="/adventure"]')).toHaveCount(0);
-  await expect(page.locator('a[href="/colophon"]')).toHaveCount(0);
-  await page.goto('/about');
-  await expect(page.locator('.letter-foot a[href="/colophon"]')).toBeAttached();
+  test('the footer leaves out the adventure and how it works, which keep their addresses', async ({ page }) => {
+  for (const path of ['/', '/about', '/blog']) {
+    await page.goto(path);
+    await expect(page.locator('.letter-foot a[href="/rss.xml"]')).toBeAttached();
+    await expect(page.locator('.letter-foot a[href="/adventure"]')).toHaveCount(0);
+    await expect(page.locator('.letter-foot a[href="/colophon"]')).toHaveCount(0);
+  }
+  expect((await page.goto('/colophon'))?.status()).toBe(200);
+  expect((await page.goto('/adventure'))?.status()).toBe(200);
 });
 
 test('every letter page has the letterhead home and the island at its foot', async ({ page }) => {
