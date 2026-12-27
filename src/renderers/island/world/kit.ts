@@ -60,6 +60,21 @@ export function litMaterial() {
 export function resetSharedMaterials() {
   sharedLit?.dispose();
   sharedLit = null;
+  for (const g of roundedBoxes.values()) g.dispose();
+  roundedBoxes.clear();
+}
+
+/**
+ * A rounded box, built once per size and copied after that: the island asks
+ * for the same few sizes again and again, and building one is slow.
+ */
+const roundedBoxes = new Map<string, RoundedBoxGeometry>();
+function roundedBox(w: number, h: number, d: number, radius: number) {
+  const key = `${w},${h},${d},${radius}`;
+  let made = roundedBoxes.get(key);
+  if (!made) roundedBoxes.set(key, (made = new RoundedBoxGeometry(w, h, d, 2, radius)));
+  // Copied into a plain geometry: clone() would build a fresh rounded box first.
+  return new BufferGeometry().copy(made);
 }
 
 /** Bake a transform and a color into a non-indexed geometry ready to merge. */
@@ -77,12 +92,13 @@ export function prep(geo: BufferGeometry, color: string | number, o: PartOpts = 
 
   const n = g.getAttribute('position').count;
   const col = new Float32Array(n * 3);
-  _c.set(color);
+  // The part's color, read once (parsing a color string for every face was most of the work).
+  _c.set(color).getHSL(_hsl, 'srgb');
+  const { h, s: sat, l: base } = _hsl;
   const jitter = o.jitter ?? 0.035;
   for (let i = 0; i < n; i += 3) {
-    _c.set(color).getHSL(_hsl, 'srgb');
-    const l = Math.min(1, Math.max(0, _hsl.l + (rand() - 0.5) * 2 * jitter));
-    _c.setHSL(_hsl.h, _hsl.s, l, 'srgb');
+    const l = Math.min(1, Math.max(0, base + (rand() - 0.5) * 2 * jitter));
+    _c.setHSL(h, sat, l, 'srgb');
     for (let k = 0; k < 3 && i + k < n; k++) {
       col[(i + k) * 3] = _c.r;
       col[(i + k) * 3 + 1] = _c.g;
@@ -133,7 +149,7 @@ export class Kit {
     return this.add(new BoxGeometry(w, h, d), color, o);
   }
   rbox(w: number, h: number, d: number, radius: number, color: string, o: PartOpts = {}) {
-    return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, w / 2, h / 2, d / 2) * 0.999), color, o);
+    return this.add(roundedBox(w, h, d, Math.min(radius, w / 2, h / 2, d / 2) * 0.999), color, o);
   }
   cyl(rt: number, rb: number, h: number, color: string, o: PartOpts = {}, seg = 10) {
     return this.add(new CylinderGeometry(rt, rb, h, seg), color, o);

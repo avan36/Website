@@ -62,6 +62,7 @@ import { buildWater, waveHeight } from './world/water';
 import { createPost } from './fx/post';
 import { FrameWatch, lowerPixelRatio, pickQuality, stepDown, type Effect, type Level } from './fx/quality';
 import { holdable } from '../hold';
+import { takeGL } from '../glcontext';
 import { clamp, damp, easeInCubic, easeInOutCubic, easeOutBack, easeOutCubic, lerp, wrapAngle } from './util/math';
 
 export interface GameOptions {
@@ -190,7 +191,11 @@ export async function createGame(o: GameOptions): Promise<GameHandle> {
   let roomId: string | null = null;
 
   // ---------- Renderer ----------
-  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
+  // The context the page opened to check WebGL, if it kept one: opening another is slow.
+  const given = takeGL();
+  const renderer = new WebGLRenderer({ ...(given ?? {}), antialias: true, powerPreference: 'high-performance', alpha: false });
+  // A given context always reports alpha (three.js asks for it): clear opaque all the same, as without one.
+  renderer.setClearAlpha(1);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
