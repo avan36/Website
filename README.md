@@ -213,17 +213,17 @@ Small things wait all over the letter pages (`src/components/letter/delight.ts` 
 The full stop in "Hi, I'm Ambrose." arrives by itself, with real physics, like a tiny beach ball: it bounces off the letters in their real shapes, sides and serifs included, and each letter dips and leans where it's hit. There are ten arrivals, and each visit gets the next one:
 
 - it drops onto the b and tumbles down the word
-- it skips along the tops like a stone
+- it skips along the tops in quick hops, each a little lower
 - it leaps from the i, and a new dot grows back
 - the letters head it along like a volleyball
 - it swings in on a thread that snaps
 - it banks off the b like a backboard
 - the A flings it up like a trampoline
-- it comes in on a high lob and bounds over the line
+- it's tossed in from the left and bounds over the line
 - it gets stuck between two letters until they shrug it out
 - the e juggles it, a little lower each time
 
-Press the full stop to watch the next. `src/fullstop/physics.ts` is the engine (gravity, drag, spin, friction, letters on springs), `field.ts` turns a letter's ink into a shape to bounce off, and `arrivals.ts` holds the ten throws. All three are pure and tested against the real Spectral letters. `measure.ts` reads those letters in the browser, always at 80px, so every screen gets the same bounces, and `arrive.ts` plays them. There is no ground outside the heading, so the ball never bounces on nothing. A throw works like a trick shot: if a browser's letters differ a little and it misses, `plan` tries again with small changes until one lands, or the dot simply drops into place. With reduced motion, without JavaScript, or if the heading ever wraps, the full stop is just there.
+Press the full stop to watch the next. `src/fullstop/physics.ts` is the engine (gravity, drag, spin, friction, letters on springs), `field.ts` turns a letter's ink into a shape to bounce off, and `arrivals.ts` holds the ten throws. All three are pure and tested against the real Spectral letters. `measure.ts` reads those letters in the browser, always at 80px, so every screen gets the same bounces, and `arrive.ts` plays them. There is no ground outside the heading, so the ball never bounces on nothing. It only ever comes in from above (or on its thread), and a letter can't give it more speed than a bounce could, unless the letters are playing. A throw works like a trick shot: if a browser's letters differ a little and it misses, `plan` tries again with small changes until one lands, or the dot simply drops into place. With reduced motion, without JavaScript, or if the heading ever wraps, the full stop is just there.
 
 **Project pages** (`/work/<slug>`), one for each of the seven projects, in the letter style: the project's sun with its ripples, its name in small capitals in its own color, the headline, a line about it, and where it is on the island. Each one has a small interactive toy, screenshots in device frames, the facts (platform, what it's built with, where it is on the island), the App Store badge or a link to try it, and a "Next stop" ticket to the next project. If the project has an islet game, a link takes you back to the island right beside it. Arriving from the island, the color wipe finishes on the page.
 

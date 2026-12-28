@@ -3,7 +3,7 @@
 // rest. Like a trick shot, a throw is tried until it lands: `plan` starts from
 // numbers known to work and changes them a little until the ball comes to rest
 // where the full stop goes.
-import { across, G, onTop, simulate, type Geo, type Launch, type Letter, type Run, type Throw } from './physics';
+import { across, DRAG, G, onTop, simulate, type Geo, type Launch, type Letter, type Run, type Throw } from './physics';
 
 export const ARRIVALS = ['drop', 'skip', 'tittle', 'volley', 'pendulum', 'backboard', 'trampoline', 'lob', 'stuck', 'juggle'] as const;
 export type Arrival = (typeof ARRIVALS)[number];
@@ -17,6 +17,8 @@ interface Recipe {
   /** Numbers that land it, found by trying many (80px Spectral). */
   known: number[];
   launch: (geo: Geo, p: number[]) => Launch;
+  /** How much of its speed a letter may give back: more than 1 only where the letters are playing. */
+  give?: number;
   /** Which run to accept, beyond coming to rest in the right place. */
   good: (geo: Geo, run: Run) => boolean;
 }
@@ -34,72 +36,79 @@ const different = (run: Run) => new Set(touched(run)).size;
 const HIGH = -345;
 
 /** A chain of letters heading the ball on, from one to the next, then home. */
-function chain(geo: Geo, steps: { letter: number; k: number; up: number }[], last: number, back: number): Throw[] {
-  return steps.map(({ letter, up }, i) => {
+function chain(geo: Geo, steps: { letter: number; k: number; give: number }[], last: number, back: number): Throw[] {
+  return steps.map(({ letter, give }, i) => {
     const next = steps[i + 1];
-    return { letter, up, back, aim: next ? onTop(geo, at(geo.letters[next.letter], next.k)) : { x: geo.tx + last, y: geo.ty } };
+    return { letter, give, back, aim: next ? onTop(geo, at(geo.letters[next.letter], next.k)) : { x: geo.tx + last, y: geo.ty } };
   });
 }
 
 /** The last letter to touch it sends it home, with the backspin that makes a ball stop where it lands. */
-const home = (geo: Geo, letter: number, up: number, last: number, back: number): Throw => ({ letter, up, back, aim: { x: geo.tx + last, y: geo.ty } });
+const home = (geo: Geo, letter: number, give: number, last: number, back: number): Throw => ({ letter, give, back, aim: { x: geo.tx + last, y: geo.ty } });
 
-/** Start somewhere so that it comes down at `to` with this velocity, `t` seconds later. */
-function comingDown(to: { x: number; y: number }, vx: number, vy: number, t: number): Launch {
-  return { x: to.x - vx * t, y: to.y - vy * t + (G * t * t) / 2, vx, vy: vy - G * t };
+/** Thrown in over the top of the page, so that it comes down on `to`. Never from below: things fall. */
+function tossed(to: { x: number; y: number }, vx: number, vy: number): Launch {
+  let y = HIGH, v = vy, t = 0;
+  while (y < to.y) { v += (G - DRAG * v) / 480; y += v / 480; t += 1 / 480; }
+  return { x: to.x - (vx * (1 - Math.exp(-DRAG * t))) / DRAG, y: HIGH, vx, vy };
 }
 
 export const RECIPES: Record<Arrival, Recipe> = {
   // Straight down onto the b, then down the rest of the word like stairs.
   drop: {
-    range: [[380, 420], [-60, 60], [0, 300], [300, 520], [-6, 12], [1, 2]],
-    known: [395.829, 25.622, 288.192, 362.855, 5.678, 1.445],
+    range: [[380, 420], [-60, 60], [0, 300], [0.5, 0.87], [-6, 12], [1, 2]],
+    known: [399.351, 16.665, 256.458, 0.579, 1.013, 1.733],
     launch: (geo, [x, vx, vy, up, last, back]) => ({ x, y: HIGH, vx, vy, throws: [home(geo, find(geo, 's'), up, last, back)] }),
     good: (geo, run) => run.hits[0].letter === find(geo, 'b') && different(run) >= 3,
   },
-  // Thrown low and flat from the left: it skims the tops like a stone on water.
+  // In at a slant, then along the tops in quick hops, each lower than the last.
   skip: {
-    range: [[0.7, 0.9], [330, 520], [180, 340], [170, 300], [170, 300], [170, 320], [170, 420], [-120, 20], [200, 400], [-6, 12], [1, 2]],
-    known: [0.891, 465.215, 244.454, 287.697, 205.637, 241.255, 256.541, -89.872, 203.269, -4.167, 1.014],
-    launch: (geo, [k, vx, vy, a, b, c, d, past, e, last, back]) => ({
-      ...comingDown(onTop(geo, at(geo.letters[0], k)), vx, vy, 0.12),
-      throws: [...chain(geo, [
-        { letter: 0, k, up: a }, { letter: find(geo, 'I'), k: 0.5, up: b }, { letter: find(geo, 'm'), k: 0.5, up: c }, { letter: find(geo, 'A'), k: 0.48, up: d },
-      ], past, 0), home(geo, find(geo, 'e'), e, last, back)],
+    range: [[0.7, 0.9], [120, 420], [0, 100], [0.55, 0.75], [0.78, 0.88], [0.78, 0.88], [0.78, 0.88], [0.78, 0.88], [0.1, 0.3], [0.7, 0.88], [0.3, 0.7], [0.6, 0.88], [-6, 12], [1, 2]],
+    known: [0.805, 385.62, 20.63, 0.727, 0.875, 0.868, 0.864, 0.824, 0.113, 0.756, 0.564, 0.789, 3.114, 1.493],
+    launch: (geo, [k, vx, vy, a, b, c, d, e, kb, f, ko, h, last, back]) => ({
+      ...tossed(onTop(geo, at(geo.letters[0], k)), vx, vy),
+      throws: chain(geo, [
+        { letter: 0, k, give: a }, { letter: find(geo, 'I'), k: 0.5, give: b }, { letter: find(geo, 'm'), k: 0.5, give: c },
+        { letter: find(geo, 'A'), k: 0.48, give: d }, { letter: find(geo, 'b'), k: kb, give: e }, { letter: find(geo, 'o'), k: ko, give: f }, { letter: find(geo, 'e'), k: 0.45, give: h },
+      ], last, back),
     }),
     good: (geo, run) => run.hits[0].letter === 0 && different(run) >= 6,
   },
   // The dot of the i crouches and leaps off. A new one grows back.
   tittle: {
-    range: [[500, 760], [380, 640], [380, 640], [-160, 10], [280, 480], [-6, 12], [1, 2]],
-    known: [674.701, 490.428, 527.246, -148.826, 328.136, 6.931, 1.448],
-    launch: (geo, [up, a, b, past, c, last, back]) => {
-      const from = geo.tittle!, i = find(geo, 'i'), m = find(geo, 'm'), A = find(geo, 'A');
+    range: [[560, 780], [0.7, 0.88], [0.7, 0.88], [0.1, 0.3], [0.7, 0.88], [0.3, 0.7], [0.6, 0.88], [-6, 12], [1, 2]],
+    known: [692.24, 0.806, 0.833, 0.195, 0.7, 0.471, 0.628, 6.469, 1.411],
+    launch: (geo, [up, a, b, kb, c, ko, d, last, back]) => {
+      const from = geo.tittle!, i = find(geo, 'i'), m = find(geo, 'm');
       return {
         x: from.x, y: from.y, vx: across(from, up, onTop(geo, at(geo.letters[m], 0.5))), vy: -up,
         crouch: { time: 1, size: from.d / (2 * geo.r), letter: i },
-        throws: [...chain(geo, [{ letter: m, k: 0.5, up: a }, { letter: A, k: 0.48, up: b }], past, 0), home(geo, find(geo, 's'), c, last, back)],
+        throws: chain(geo, [
+          { letter: m, k: 0.5, give: a }, { letter: find(geo, 'A'), k: 0.48, give: b },
+          { letter: find(geo, 'b'), k: kb, give: c }, { letter: find(geo, 'o'), k: ko, give: d },
+        ], last, back),
       };
     },
-    good: (_, run) => different(run) >= 5,
+    good: (_, run) => different(run) >= 3,
   },
   // Every other letter heads it on to the next.
   volley: {
-    range: [[380, 560], [380, 560], [380, 560], [380, 560], [380, 620], [-6, 12], [0.3, 0.7], [1, 2]],
-    known: [428.906, 409.661, 446.862, 489.948, 383.058, 2.695, 0.429, 1.641],
+    range: [[0.5, 0.75], [0.8, 1.08], [0.8, 1.08], [0.8, 1.08], [0.8, 1.08], [-6, 12], [0.3, 0.7], [1, 2]],
+    known: [0.625, 1.01, 0.841, 0.832, 0.947, 9.046, 0.391, 1.767],
     launch: (geo, p) => {
       const steps = [
-        { letter: find(geo, 'H'), k: 0.78, up: p[0] }, { letter: find(geo, 'I'), k: 0.5, up: p[1] },
-        { letter: find(geo, 'A'), k: 0.48, up: p[2] }, { letter: find(geo, 'b'), k: 0.2, up: p[3] }, { letter: find(geo, 'o'), k: p[6], up: p[4] },
+        { letter: find(geo, 'H'), k: 0.78, give: p[0] }, { letter: find(geo, 'I'), k: 0.5, give: p[1] },
+        { letter: find(geo, 'A'), k: 0.48, give: p[2] }, { letter: find(geo, 'b'), k: 0.2, give: p[3] }, { letter: find(geo, 'o'), k: p[6], give: p[4] },
       ];
-      return { ...comingDown(onTop(geo, at(geo.letters[0], 0.78)), 300, 520, 0.2), throws: chain(geo, steps, p[5], p[7]) };
+      return { ...tossed(onTop(geo, at(geo.letters[0], 0.78)), 260, 0), throws: chain(geo, steps, p[5], p[7]) };
     },
+    give: 1.1,
     good: (_, run) => different(run) >= 5,
   },
   // In on a thread, which snaps on the upswing.
   pendulum: {
-    range: [[250, 420], [0.25, 0.6], [150, 220], [2.1, 3.2], [280, 480], [-6, 12], [1, 2]],
-    known: [251.118, 0.432, 169.797, 2.293, 315.734, 11.387, 1.608],
+    range: [[250, 420], [0.25, 0.6], [150, 220], [2.1, 3.2], [0.5, 0.87], [-6, 12], [1, 2]],
+    known: [273.352, 0.497, 161.823, 2.944, 0.594, 10.859, 1.532],
     launch: (geo, [b, snap, L, after, up, last, back]) => ({
       x: -600, y: -98, vx: 0, vy: 0, thread: { L, y: -98 - L, a: -600, b, T: 2, snap, after }, throws: [home(geo, find(geo, 's'), up, last, back)],
     }),
@@ -107,48 +116,49 @@ export const RECIPES: Record<Arrival, Recipe> = {
   },
   // From the right, off the tall stem of the b like a backboard, and back again.
   backboard: {
-    range: [[-54, -44], [-620, -300], [-60, 420], [240, 480], [-6, 12], [1, 2]],
-    known: [-52.302, -470.204, 287.377, 272.328, 4.073, 1.411],
+    range: [[-54, -44], [-620, -200], [0, 250], [0.5, 0.87], [-6, 12], [1, 2]],
+    known: [-45.027, -494.459, 236.699, 0.827, 11.147, 1.828],
     launch: (geo, [y, vx, vy, up, last, back]) => ({
-      ...comingDown({ x: at(geo.letters[find(geo, 'b')], 0.3) + geo.r, y }, vx, vy, 0.5),
+      ...tossed({ x: at(geo.letters[find(geo, 'b')], 0.3) + geo.r, y }, vx, vy),
       throws: [home(geo, find(geo, 'o'), up, last, back)],
     }),
     good: (geo, run) => run.hits[0].letter === find(geo, 'b') && run.frames.some((f) => f.t > run.hits[0].t && f.x > run.hits[0].x + 30) && different(run) >= 2,
   },
   // The A gives way like a trampoline, and up it goes, right off the top.
   trampoline: {
-    range: [[279, 289], [880, 1010], [-6, 12], [-12, 12], [1, 2]],
-    known: [288.157, 889.635, 9.704, 4.294, 1.212],
-    launch: (geo, [x, up, last, vx, back]) => ({ x, y: HIGH, vx, vy: 150, throws: chain(geo, [{ letter: find(geo, 'A'), k: 0.5, up }], last, back) }),
+    range: [[279, 289], [0.8, 1], [-6, 12], [-12, 12], [1, 2]],
+    known: [283.844, 0.85, 7.687, 9.642, 1.269],
+    launch: (geo, [x, give, last, vx, back]) => ({ x, y: HIGH, vx, vy: 150, throws: chain(geo, [{ letter: find(geo, 'A'), k: 0.5, give }], last, back).map((m) => ({ ...m, sink: 14 })) }),
+    give: 1,
     good: (geo, run) => run.hits[0].letter === find(geo, 'A') && run.hits[0].v > 500,
   },
-  // A high, lazy lob from the left that bounds over the whole line.
+  // A lazy toss from the left that bounds over the whole line.
   lob: {
-    range: [[0.7, 0.9], [200, 330], [780, 900], [560, 700], [480, 640], [-160, 10], [280, 480], [-6, 12], [1, 2]],
-    known: [0.831, 280.849, 797.8, 686.611, 599.982, -151.244, 332.386, 2.207, 1.307],
+    range: [[0.7, 0.9], [120, 330], [0, 200], [0.5, 0.87], [0.5, 0.87], [-160, 10], [0.5, 0.87], [-6, 12], [1, 2]],
+    known: [0.702, 190.776, 161.918, 0.806, 0.749, -131.247, 0.823, 6.485, 1.437],
     launch: (geo, [k, vx, vy, a, b, past, c, last, back]) => ({
-      ...comingDown(onTop(geo, at(geo.letters[0], k)), vx, vy, 0.3),
-      throws: [...chain(geo, [{ letter: 0, k, up: a }, { letter: find(geo, 'm'), k: 0.5, up: b }], past, 0), home(geo, find(geo, 'e'), c, last, back)],
+      ...tossed(onTop(geo, at(geo.letters[0], k)), vx, vy),
+      throws: [...chain(geo, [{ letter: 0, k, give: a }, { letter: find(geo, 'm'), k: 0.5, give: b }], past, 0), home(geo, find(geo, 'o'), c, last, back)],
     }),
-    good: (geo, run) => run.hits[0].letter === 0 && different(run) >= 4,
+    good: (geo, run) => run.hits[0].letter === 0 && different(run) >= 3,
   },
   // It gets stuck between two letters. A moment passes. They shrug it out.
   stuck: {
-    range: [[440, 510], [-120, 120], [0, 300], [480, 700], [-6, 12], [1, 2]],
-    known: [445.061, -33.7, 118.108, 600.923, 11.758, 1.398],
+    range: [[440, 510], [-120, 120], [0, 300], [380, 520], [-6, 12], [1, 2]],
+    known: [483.822, -52.803, 222.541, 456.838, -4.358, 1.624],
     launch: (geo, [x, vx, vy, up, last, back]) => {
       const o = find(geo, 'o');
-      return { x, y: HIGH, vx, vy, throws: [{ ...home(geo, o, up, last, back), with: [o + 1], wait: 0.55 }] };
+      return { x, y: HIGH, vx, vy, throws: [{ ...home(geo, o, 0, last, back), with: [o + 1], after: { wait: 0.55, up } }] };
     },
     good: (_, run) => different(run) >= 2 && run.hits.length >= 5,
   },
   // The e keeps it up: once, twice, three times, each a little lower.
   juggle: {
-    range: [[543, 550], [560, 700], [420, 540], [300, 420], [-6, 12], [-25, 25], [1, 2]],
-    known: [545.598, 577.866, 458.995, 301.796, -4.049, 12.796, 1.11],
+    range: [[543, 550], [0.6, 0.8], [0.7, 0.87], [0.6, 0.87], [-6, 12], [-25, 25], [1, 2]],
+    known: [547.065, 0.645, 0.734, 0.609, 6.331, -18.236, 1.602],
     launch: (geo, [x, a, b, c, last, vx, back]) => {
       const e = geo.letters.length - 1, k = 0.45;
-      return { x, y: HIGH, vx, vy: 100, throws: chain(geo, [{ letter: e, k, up: a }, { letter: e, k, up: b }, { letter: e, k, up: c }], last, back) };
+      return { x, y: HIGH, vx, vy: 100, throws: chain(geo, [{ letter: e, k, give: a }, { letter: e, k, give: b }, { letter: e, k, give: c }], last, back) };
     },
     good: (_, run) => run.hits.filter((h) => h.letter >= 0).length === 3 && run.hits[0].v > 600,
   },
@@ -157,10 +167,14 @@ export const RECIPES: Record<Arrival, Recipe> = {
 /** How far from its place a ball may stop and still count. Less than its own width. */
 export const NEAR = 4;
 
+/** A letter may only do what a bounce could: no speed from nowhere, and no sharp turn off a flat top. */
+export const believable = (run: Run, give = 0.88) =>
+  run.thrown.every((b) => b.up <= b.into * give && b.up >= b.into * 0.45 && Math.abs(b.outX - b.vx) < (b.up + b.into) * 0.25);
+
 /** Whether a throw landed: it rests in its place, having met a letter first and never having wandered. */
 export function landed(geo: Geo, name: Arrival, run: Run): boolean {
   if (run.rest === null || Math.abs(run.rest - geo.tx) > NEAR || !run.hits.length) return false;
-  return run.hits[0].letter >= 0 && run.t < 8.5 && RECIPES[name].good(geo, run);
+  return run.hits[0].letter >= 0 && run.t < 8.5 && believable(run, RECIPES[name].give) && RECIPES[name].good(geo, run);
 }
 
 /** A throw stops within a hair of its place. The last few bounces are stretched by that hair. */

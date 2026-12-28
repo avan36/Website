@@ -55,14 +55,16 @@ export interface Throw {
   letter: number;
   /** Other letters that move with it. */
   with?: number[];
-  /** Speed up. */
-  up: number;
+  /** The share of the ball's speed it gives back. */
+  give: number;
   /** Where the ball should come down. */
   aim: { x: number; y: number };
   /** Backspin, as a share of rolling: the ball checks where it lands. 1 by default. */
   back?: number;
-  /** Let the ball come to rest first, and wait this long. */
-  wait?: number;
+  /** How far the letter may sink. A trampoline sinks further, and for longer. */
+  sink?: number;
+  /** Let the ball come to rest first, wait this long, and pop it up at this speed. */
+  after?: { wait: number; up: number };
 }
 
 export interface Thread {
@@ -97,6 +99,8 @@ export interface Run {
   /** One frame every 1/60 s, and one at the moment of every bounce. */
   frames: Frame[];
   hits: Hit[];
+  /** Each throw by a letter: the ball's velocity across and into it, then across and up. */
+  thrown: { vx: number; into: number; outX: number; up: number }[];
   /** For each letter that moved: its place at every frame. */
   leans: Map<number, Lean[]>;
   /** For the thread: its angle at each frame, null once it has snapped. */
@@ -149,13 +153,13 @@ export function simulate(geo: Geo, launch: Launch, maxT = 9): Run {
   const n = letters.length;
   const ly = new Float64Array(n), lv = new Float64Array(n), lt = new Float64Array(n), lw = new Float64Array(n);
   const moved = new Set<number>(), leanLog: Lean[][] = letters.map(() => []);
-  const frames: Frame[] = [], hits: Hit[] = [], thread: Run['thread'] = [];
+  const frames: Frame[] = [], hits: Hit[] = [], thrown: Run['thrown'] = [], thread: Run['thread'] = [];
   let sq = 0, sqv = 0, sqA = 0, calm = 0, rest: number | null = null;
 
   const th = launch.thread;
   let ang = 0, om = 0, hanging = !!th;
   const throws = [...(launch.throws ?? [])];
-  let ride: { m: Throw; t: number; T: number; vin: number; dx: number; dy: number; vx: number; lean: number } | null = null;
+  let ride: { m: Throw; t: number; T: number; vin: number; up: number; dy: number; from: number; vx: number; lean: number } | null = null;
   let ghost = -1, ghostT = 0;
   const crouch = launch.crouch;
   let leapt = !crouch;
@@ -211,12 +215,13 @@ export function simulate(geo: Geo, launch: Launch, maxT = 9): Run {
       // The letter has the ball: down with it, then up, and away it goes.
       ride.t += DT;
       const m = ride.m, u = Math.min(1, ride.t / ride.T), T = ride.T;
-      const yy = (u ** 3 - 2 * u * u + u) * ride.vin * T + (u ** 3 - u * u) * -m.up * T;
+      const yy = (u ** 3 - 2 * u * u + u) * ride.vin * T + (u ** 3 - u * u) * -ride.up * T;
       for (const i of [m.letter, ...(m.with ?? [])]) { ly[i] = yy; lt[i] = ride.lean * u * u; moved.add(i); }
-      x = ride.dx; y = ride.dy + yy;
+      // It keeps moving across, slowed by the letter's grip.
+      x += (ride.from + (ride.vx - ride.from) * u) * 0.5 * DT; y = ride.dy + yy;
       if (u >= 1) {
-        vx = ride.vx; vy = -m.up; spin = (-vx / r) * (ride.m.back ?? 1);
-        for (const i of [m.letter, ...(m.with ?? [])]) { lv[i] = -m.up * 0.55; lw[i] = 0; }
+        vx = ride.vx; vy = -ride.up; spin = (-vx / r) * (ride.m.back ?? 1);
+        for (const i of [m.letter, ...(m.with ?? [])]) { lv[i] = -ride.up * 0.55; lw[i] = 0; }
         sq = -0.16; sqv = 0; sqA = Math.atan2(vy, vx);
         ghost = m.letter; ghostT = t + 0.09;
         ride = null;
@@ -249,13 +254,14 @@ export function simulate(geo: Geo, launch: Launch, maxT = 9): Run {
       const into = -vn;
 
       const m = throws[0];
-      if (m && who === m.letter && m.wait === undefined && ny < -0.35) {
+      if (m && who === m.letter && !m.after && ny < -0.35) {
         throws.shift();
         hits.push({ t, x, y, v: into, letter: who });
         // Never sink further than a letter comfortably can.
-        const T = Math.min(0.12, 112 / (into + m.up));
-        const tx = across({ x, y }, m.up, m.aim);
-        ride = { m, t: 0, T, vin: into, dx: x, dy: y - ly[who], vx: tx, lean: Math.max(-7, Math.min(7, tx / 45)) };
+        const up = m.give * into, T = Math.min(0.12, (8 * (m.sink ?? 6)) / (into + up));
+        const drift = T / 4, tx = (across({ x: x + vx * drift, y }, up, m.aim)) / (1 + drift / Math.max(0.1, (2 * up) / G));
+        thrown.push({ vx, into, outX: tx, up });
+        ride = { m, t: 0, T, vin: into, up, from: vx, dy: y - ly[who], vx: tx, lean: Math.max(-7, Math.min(7, tx / 45)) };
         ly[who] = 0;
         sq = Math.min(0.3, into / 2600); sqv = 0; sqA = -Math.PI / 2;
         if (step % SUB) snap(t);
@@ -288,29 +294,14 @@ export function simulate(geo: Geo, launch: Launch, maxT = 9): Run {
     if (y > line + 60 || x > lineTo + 200 || x < -900) break;
     if (Math.hypot(vx, vy) < 9 && touching > -2) calm += DT; else calm = 0;
     const m = throws[0];
-    if (m?.wait !== undefined && calm > m.wait && (touching === m.letter || m.with?.includes(touching))) {
+    if (m?.after && calm > m.after.wait && (touching === m.letter || m.with?.includes(touching))) {
       throws.shift(); calm = 0;
-      ride = { m, t: 0, T: 0.15, vin: 0, dx: x, dy: y, vx: across({ x, y }, m.up, m.aim), lean: 0 };
+      ride = { m, t: 0, T: 0.15, vin: 0, up: m.after.up, from: 0, dy: y, vx: across({ x, y }, m.after.up, m.aim), lean: 0 };
       for (const i of [m.letter, ...(m.with ?? [])]) { ly[i] = 0; lv[i] = 0; }
       continue;
     }
-    if (calm > (m?.wait ?? 0) + 0.1) { if (touching === -1) rest = x; break; }
+    if (calm > (m?.after?.wait ?? 0) + 0.1) { if (touching === -1) rest = x; break; }
   }
   if (rest !== null) snap(t);
-  return { frames, hits, thread, rest, t, leans: new Map([...moved].map((i) => [i, leanLog[i]])) };
-}
-
-/** The flight before a launch, worked out backwards until the ball is off the page. */
-export function before(launch: Launch, page: { left: number; right: number; top: number; bottom: number }, r: number): Frame[] {
-  let { x, y, vx, vy } = launch;
-  const out: Frame[] = [];
-  for (let step = 1; step < 2 * FPS * SUB; step++) {
-    x -= vx * DT; y -= vy * DT;
-    vx += DRAG * vx * DT; vy -= (G - DRAG * vy) * DT;
-    if (step % SUB) continue;
-    const st = Math.min(0.14, Math.hypot(vx, vy) / 7000);
-    out.push({ t: -step * DT, x, y, a: Math.atan2(vy, vx), sa: 1 + st, sb: 1 - st * 0.5 });
-    if (x < page.left - 2 * r || x > page.right + 2 * r || y < page.top - 2 * r || y > page.bottom + 2 * r) break;
-  }
-  return out.reverse();
+  return { frames, hits, thrown, thread, rest, t, leans: new Map([...moved].map((i) => [i, leanLog[i]])) };
 }

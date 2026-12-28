@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVALS, arrivalFor, landed, plan, RECIPES, touched } from '../arrivals';
+import { ARRIVALS, arrivalFor, believable, landed, plan, RECIPES, touched } from '../arrivals';
 import { distance, fieldOf } from '../field';
-import { before, simulate, type Geo, type Launch } from '../physics';
+import { simulate, type Geo, type Launch } from '../physics';
 import { heading } from './heading';
 
 const plain = heading(), dotless = heading(true);
@@ -51,15 +51,6 @@ describe('the ball', () => {
     expect(next.x).toBeGreaterThan(run.hits[0].x);
   });
 
-  it('flies in from off the page, joining the throw without a jump', () => {
-    const launch = { x: 0, y: -80, vx: 400, vy: 100 };
-    const page = { left: -340, right: 900, top: -290, bottom: 500 };
-    const flight = before(launch, page, plain.r);
-    expect(flight[0].x < page.left || flight[0].y > page.bottom || flight[0].y < page.top).toBe(true);
-    const last = flight.at(-1)!;
-    expect(last.t).toBeCloseTo(-1 / 60);
-    expect(Math.hypot(last.x - launch.x, last.y - launch.y)).toBeLessThan(8);
-  });
 });
 
 describe('the ten arrivals', () => {
@@ -100,15 +91,22 @@ describe('the ten arrivals', () => {
           }
           // A letter that dips takes the ball down with it, so look only where none has moved.
           const moving = [...run.leans.values()].some((l) => Math.abs(l[i]?.y ?? 0) > 0.5);
-          if (!moving && !(run.launch.crouch && f.t < run.launch.crouch.time + 0.1)) expect(clear(geo, f.x, f.y), `at ${f.t}`).toBeGreaterThan(geo.r - 2.2);
+          // While a letter bounces it, the soft ball is pressed into the ink for a few frames.
+          const pressed = run.hits.some((h) => f.t >= h.t && f.t < h.t + 0.1);
+          if (!moving && !pressed && !(run.launch.crouch && f.t < run.launch.crouch.time + 0.1)) expect(clear(geo, f.x, f.y), `at ${f.t}`).toBeGreaterThan(geo.r - 2.2);
         });
       });
 
-      it('has a clear way in, on a desktop and on a phone', () => {
-        if (run.launch.thread || run.launch.crouch) return;
-        for (const page of [{ left: -348, right: 932, top: -294, bottom: 506 }, { left: -108, right: 692, top: -308, bottom: 1334 }]) {
-          for (const f of before(run.launch, page, geo.r)) expect(clear(geo, f.x, f.y)).toBeGreaterThan(geo.r);
-        }
+      it('comes in from above, never from below or out of thin air', () => {
+        const first = run.frames[0], { crouch, thread } = run.launch;
+        // The lowest top edge on any screen is the smallest phone's, 329 up.
+        if (!crouch && !thread) expect(first.y).toBeLessThan(-335);
+        for (const f of run.frames) if (f.t < run.hits[0].t) expect(f.y).toBeLessThan(-30);
+      });
+
+      it('is only thrown the way a letter could: no speed from nowhere, no sharp turns', () => {
+        // Letters playing volleyball or trampoline may give back what they get. The rest always lose some.
+        expect(believable(run, name === 'volley' ? 1.1 : name === 'trampoline' ? 1 : 0.88)).toBe(true);
       });
 
       it('still lands when the letters are a hair different, as in another browser', () => {

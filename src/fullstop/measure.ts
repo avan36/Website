@@ -64,8 +64,6 @@ export interface Place {
   s: number;
   x: (u: number) => number;
   y: (u: number) => number;
-  /** The edges of what the visitor can see, in units. */
-  page: { left: number; right: number; top: number; bottom: number };
 }
 
 /** Where the heading is on this screen: units to px inside `box`. `mark` is an empty box on the baseline. */
@@ -74,6 +72,5 @@ export function toPage(box: HTMLElement, h1: HTMLElement, first: HTMLElement, ma
   const ox = first.getBoundingClientRect().left - b.left, oy = mark.getBoundingClientRect().top - b.top;
   return {
     s, x: (u) => ox + u * s, y: (u) => oy + u * s,
-    page: { left: -(b.left + ox) / s, right: (document.documentElement.clientWidth - b.left - ox) / s, top: -(b.top + oy) / s, bottom: (innerHeight - b.top - oy) / s },
   };
 }

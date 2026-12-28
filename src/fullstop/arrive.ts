@@ -3,7 +3,6 @@
 // is simply there. A head script hides it until this runs (`html.fs-wait`).
 import { ARRIVALS, arrivalFor, plan, type Arrival } from './arrivals';
 import { readHeading, toPage } from './measure';
-import { before } from './physics';
 
 const KEY = 'fullStopArrival';
 const DOTLESS = '\u0131';
@@ -54,9 +53,7 @@ export function mountFullStop(box: HTMLElement) {
     const geo = readHeading(chars.map((c) => (c.dataset.ch === DOTLESS ? 'i' : c.dataset.ch!)), h1, arrival === 'tittle' ? iIndex : -1);
     const res = plan(arrival, geo);
     const at = toPage(box, h1, chars[0], mark), { s } = at, r = geo.r * s;
-    // Hung on a thread, or sitting on the i, it is already where it starts. Thrown, it flies in from off the page.
-    const flight = res.launch.thread || res.launch.crouch ? [] : before(res.launch, at.page, geo.r);
-    const frames = [...flight, ...res.frames];
+    const { frames } = res;
     const t0s = frames[0].t, span = frames[frames.length - 1].t - t0s, dur = span * 1000;
     const when = (t: number) => Math.min(1, Math.max(0, (t - t0s) / span));
 
