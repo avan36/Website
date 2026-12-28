@@ -206,11 +206,24 @@ Small things wait all over the letter pages (`src/components/letter/delight.ts` 
 
 - Pressing a link or button leaves a soft ring of ink. Rows, rules and paragraphs drift up as you reach them, a list's rows one after another. The footer links and the letterhead wave, letter by letter, when you point at them. Selected text is a pale ink blue.
 - A diamond ornament turns over when you point at it. "Writing" links grow a small arrow, "here" lets an envelope pop up, and "The island" sends a little boat along its line.
-- On the home page, the ribbon swings as the page opens and flutters when you point at it. The letters of "Hi, I'm Ambrose" give under the pointer like keys. Press "." anywhere and the full stop comes in again, and if you sit still for a while it gives a small hop. A post's date turns into its reading time, a ribbon-red dot marks the row you point at, and each project's name raises a small sun in its own color.
+- On the home page, the ribbon swings as the page opens, and when you point at it, it slides out a little further to say "Where I left off". The letters of "Hi, I'm Ambrose" give under the pointer like keys. Press "." anywhere and the full stop comes in again, and if you sit still for a while it gives a small hop. A post's date turns into its reading time, a ribbon-red dot marks the row you point at, and each project's name raises a small sun in its own color.
 - On the writing, a pen stroke draws itself under "Writing", a year says how many posts it holds, a post opens with a drop cap in the ribbon's red, and on wide screens a bookmark grows down the right edge as you read and sways when you reach the end.
 - On a project page, the sun leans toward the pointer, and a tap sends out a ripple and spins its icon. The facts take the project's color as you point at them. A red bookmark ribbon at the top marks the newest post: hover it and it says "Where I left off". The foot of the page links to About, GitHub, LinkedIn and the island. `/#work` still lands on the projects.
 
-The full stop in "Hi, I'm Ambrose." arrives by itself, with real physics: it bounces on the letters, and each letter dips a little where it lands. There are four arrivals, and each visit gets the next one: it drops onto the b, skips in like a stone, leaps from the i (a new dot grows back on it), or swings in on a thread that snaps. Press the full stop to watch the next. `src/fullstop/physics.ts` is the simulation (pure and tested), `measure.ts` reads the letters' outline from the real glyphs, and `arrive.ts` plays it. Each arrival is tuned for 80px Spectral, and on other screens it tries small nudges until one lands well, or the dot simply drops into place. With reduced motion, without JavaScript, or if the heading ever wraps, the full stop is just there.
+The full stop in "Hi, I'm Ambrose." arrives by itself, with real physics, like a tiny beach ball: it bounces off the letters in their real shapes, sides and serifs included, and each letter dips and leans where it's hit. There are ten arrivals, and each visit gets the next one:
+
+- it drops onto the b and tumbles down the word
+- it skips along the tops like a stone
+- it leaps from the i, and a new dot grows back
+- the letters head it along like a volleyball
+- it swings in on a thread that snaps
+- it banks off the b like a backboard
+- the A flings it up like a trampoline
+- it comes in on a high lob and bounds over the line
+- it gets stuck between two letters until they shrug it out
+- the e juggles it, a little lower each time
+
+Press the full stop to watch the next. `src/fullstop/physics.ts` is the engine (gravity, drag, spin, friction, letters on springs), `field.ts` turns a letter's ink into a shape to bounce off, and `arrivals.ts` holds the ten throws. All three are pure and tested against the real Spectral letters. `measure.ts` reads those letters in the browser, always at 80px, so every screen gets the same bounces, and `arrive.ts` plays them. There is no ground outside the heading, so the ball never bounces on nothing. A throw works like a trick shot: if a browser's letters differ a little and it misses, `plan` tries again with small changes until one lands, or the dot simply drops into place. With reduced motion, without JavaScript, or if the heading ever wraps, the full stop is just there.
 
 **Project pages** (`/work/<slug>`), one for each of the seven projects, in the letter style: the project's sun with its ripples, its name in small capitals in its own color, the headline, a line about it, and where it is on the island. Each one has a small interactive toy, screenshots in device frames, the facts (platform, what it's built with, where it is on the island), the App Store badge or a link to try it, and a "Next stop" ticket to the next project. If the project has an islet game, a link takes you back to the island right beside it. Arriving from the island, the color wipe finishes on the page.
 

@@ -1,42 +1,37 @@
 // The full stop on the home page arrives by itself, and it moves the way a
-// small ball would: gravity, bounce, a little friction, a squash where it
-// lands. This file is the physics alone. It knows the letters only as an
-// outline (how high the ink is at each x), so it can be tested without a
-// browser; `measure.ts` reads that outline from the real glyphs.
+// tiny beach ball would. This file is the engine: a light ball with spin,
+// against letters that are solid in their real shapes and stand on springs.
+// Gravity, drag, bounce, friction and recoil do the work. The only thing that
+// ever aims the ball is a letter throwing it, and there is no ground outside
+// the heading for it to bounce on.
+//
+// Everything is in units of a px at 80px type: x from the heading's left edge,
+// y down from the baseline (so letters are at negative y). It can be tested
+// without a browser; `measure.ts` reads the letters, `arrivals.ts` throws.
+import { distance, type Field } from './field';
 
-/** The four ways the full stop can arrive. */
-export const ARRIVALS = ['b', 'hop', 'tittle', 'pendulum'] as const;
-export type Arrival = (typeof ARRIVALS)[number];
-
-export interface Glyph {
+export interface Letter {
   ch: string;
-  /** Left and right edge, in px from the heading's left edge. */
+  /** Left and right edge. */
   l: number;
   r: number;
+  /** Its shape, or null for a space. */
+  field: Field | null;
 }
 
-/** Everything the physics needs to know about the heading, in px from its top left. */
+/** Everything the physics needs to know about the heading. */
 export interface Geo {
-  /** Font size over 80px: speeds and distances scale with it. */
-  s: number;
-  /** Radius of the full stop. */
+  letters: Letter[];
+  /** Radius of the full stop, and where its centre rests. */
   r: number;
-  /** Where the full stop's centre rests. */
   tx: number;
   ty: number;
-  /** Top of the ink at x, or Infinity where there is none. */
-  top: (x: number) => number;
-  capTop: number;
-  firstInk: number;
-  lastInk: number;
-  chars: Glyph[];
-  /** The page's right edge, so a bounce never leaves it. */
-  pageRight: number;
   /** The dot of the i, when the heading shows a dotless i in its place. */
   tittle?: { x: number; y: number; d: number };
 }
 
 export interface Frame {
+  t: number;
   x: number;
   y: number;
   /** The squash: scale sa along angle a, sb across it. */
@@ -49,264 +44,273 @@ export interface Hit {
   t: number;
   x: number;
   y: number;
-  /** Impact speed at 80px type. */
+  /** Speed into the surface. */
   v: number;
-  floor: boolean;
+  /** Which letter, or -1 for the line the letters stand on. */
+  letter: number;
 }
 
-interface Pendulum {
+/** A letter's own move: it dips under the ball, then throws it. */
+export interface Throw {
+  letter: number;
+  /** Other letters that move with it. */
+  with?: number[];
+  /** Speed up. */
+  up: number;
+  /** Where the ball should come down. */
+  aim: { x: number; y: number };
+  /** Backspin, as a share of rolling: the ball checks where it lands. 1 by default. */
+  back?: number;
+  /** Let the ball come to rest first, and wait this long. */
+  wait?: number;
+}
+
+export interface Thread {
   L: number;
-  ay: number;
-  damp: number;
-  minT: number;
-  snapAt: number;
-  ax: (t: number) => number;
-  axv: (t: number) => number;
-  aacc: (t: number) => number;
+  /** Height of the hand holding it. */
+  y: number;
+  /** The hand moves from a to b in T seconds, easing out. */
+  a: number;
+  b: number;
+  T: number;
+  /** It snaps on the way up past this angle, once `after` seconds have gone. */
+  snap: number;
+  after: number;
 }
 
-export interface Config {
+export interface Launch {
   x: number;
   y: number;
-  vx?: number;
-  vy?: number;
-  e: number;
-  f: number;
-  eFloor: number;
-  fFloor: number;
-  roll: number;
-  rollFloor: number;
-  /** The pull home once the dot is past the last letter. */
-  k: number;
-  c: number;
-  maxT: number;
-  minGlyph?: number;
-  upright?: number;
-  hold?: number;
-  sizeFrom?: number;
-  crouch?: (t: number) => number;
-  pendulum?: Pendulum;
+  vx: number;
+  vy: number;
+  spin?: number;
+  throws?: Throw[];
+  thread?: Thread;
+  /** The dot crouches this long before it leaps, starting at this size. */
+  crouch?: { time: number; size: number; letter: number };
 }
 
+/** How far a letter has sunk (y) and leaned (tilt, degrees), at one moment. */
+export interface Lean { y: number; tilt: number }
+
 export interface Run {
-  /** One frame every 1/60 s; the last is exactly the resting place. */
+  /** One frame every 1/60 s, and one at the moment of every bounce. */
   frames: Frame[];
   hits: Hit[];
-  /** For the pendulum: the thread at each frame, null once it has snapped. */
-  thread: ({ x: number; y: number; th: number } | null)[];
+  /** For each letter that moved: its place at every frame. */
+  leans: Map<number, Lean[]>;
+  /** For the thread: its angle at each frame, null once it has snapped. */
+  thread: (number | null)[];
+  /** Whether it came to rest on the line, and where. */
+  rest: number | null;
   t: number;
-  homing: boolean;
-  snapT: number | null;
 }
 
 export const FPS = 60;
-const DT = 1 / 240;
+const SUB = 8;
+const DT = 1 / (FPS * SUB);
 
-const base = (): Omit<Config, 'x' | 'y'> => ({
-  e: 0.56, f: 0.985, eFloor: 0.46, fFloor: 0.97, roll: 0.25, rollFloor: 3.6, k: 150, c: 3.4, maxT: 12,
-});
+export const G = 1500;
+/** Air. A beach ball feels it. */
+export const DRAG = 0.22;
+const BOUNCE = 0.76;
+const BOUNCE_LINE = 0.62;
+const GRIP = 0.45;
+/** Moment of inertia of a hollow ball, over m r². */
+const INERTIA = 2 / 3;
+/** The ball's mass over a letter's. */
+const LIGHT = 1 / 13;
+const SPRING = 34, SPRING_DAMP = 13;
+/** A little past its place the ball has run off the page on a phone, so nothing may go there. */
+export const ROOM = 62;
 
-/** The highest stretch of ink in the last `ch`, e.g. the stem of the b. */
-export function stemOf(geo: Geo, ch: string): { x: number; y: number } | null {
-  const c = [...geo.chars].reverse().find((q) => q.ch === ch);
-  if (!c) return null;
-  let best = Infinity;
-  let xs: number[] = [];
-  for (let x = c.l; x <= c.r; x += 0.5) {
-    const t = geo.top(x);
-    if (t < best - 0.5) { best = t; xs = [x]; } else if (Math.abs(t - best) <= 0.5) xs.push(x);
-  }
-  return xs.length ? { x: (xs[0] + xs[xs.length - 1]) / 2, y: best } : null;
+/** The velocity across that brings a ball thrown up at `up` from one point down onto another. */
+export function across(from: { x: number; y: number }, up: number, to: { x: number; y: number }): number {
+  let y = from.y, v = -up, t = 0;
+  while (t < 4 && !(v > 0 && y >= to.y)) { v += (G - DRAG * v) * DT; y += v * DT; t += DT; }
+  return ((to.x - from.x) * DRAG) / (1 - Math.exp(-DRAG * t));
 }
 
-export function simulate(geo: Geo, cfg: Config): Run {
-  const { r, s } = geo;
-  const g = 2600 * s;
-  const floorY = geo.ty + r;
-  const solid = (px: number) => { const t = geo.top(px); return t < floorY ? t : floorY; };
-  let x = cfg.x, y = cfg.y, vx = cfg.vx ?? 0, vy = cfg.vy ?? 0;
-  let sq = 0, sqv = 0, sqA = -Math.PI / 2, homing = false, settled = 0;
+/** Where the ball's centre is when it rests on top of the ink at x. */
+export function onTop(geo: Geo, x: number): { x: number; y: number } {
+  for (let y = -100; y < geo.ty; y += 0.25) {
+    for (const c of geo.letters) if (c.field && distance(c.field, x - c.l, y) <= geo.r) return { x, y };
+  }
+  return { x, y: geo.ty };
+}
+
+export function simulate(geo: Geo, launch: Launch, maxT = 9): Run {
+  const { r, letters } = geo;
+  const line = geo.ty + r;
+  const inked = letters.map((c, i) => ({ c, i })).filter((q) => q.c.field);
+  const lineFrom = inked[0].c.l, lineTo = geo.tx + ROOM;
+  let { x, y, vx, vy } = launch, spin = launch.spin ?? 0;
+  // Letters: how far down, how fast, and the same for their lean.
+  const n = letters.length;
+  const ly = new Float64Array(n), lv = new Float64Array(n), lt = new Float64Array(n), lw = new Float64Array(n);
+  const moved = new Set<number>(), leanLog: Lean[][] = letters.map(() => []);
   const frames: Frame[] = [], hits: Hit[] = [], thread: Run['thread'] = [];
-  let t = 0, step = 0;
-  const hold = cfg.hold ?? 0;
-  const pend = cfg.pendulum;
-  let th = 0, om = 0, snapped = !pend, snapT: number | null = null;
+  let sq = 0, sqv = 0, sqA = 0, calm = 0, rest: number | null = null;
 
-  while (t < cfg.maxT) {
-    if (t < hold) {
-      // the i's dot crouching before it jumps
-    } else if (!snapped && pend) {
-      const tp = t - hold, ax = pend.ax(tp), L = pend.L;
-      const al = -(g / L) * Math.sin(th) - (pend.aacc(tp) / L) * Math.cos(th) - pend.damp * om;
-      om += al * DT; th += om * DT;
-      x = ax + L * Math.sin(th); y = pend.ay + L * Math.cos(th);
-      if (tp > pend.minT && om > 0 && th > pend.snapAt) {
-        snapped = true; snapT = t;
-        vx = pend.axv(tp) + L * Math.cos(th) * om; vy = -L * Math.sin(th) * om;
-      }
-    } else {
-      vy += g * DT;
-      if (homing) {
-        const cap = 700 * s;
-        const pull = Math.max(-cap, Math.min(cap, -cfg.k * (x - geo.tx)));
-        vx += (pull - cfg.c * vx) * DT;
-      }
-      x += vx * DT; y += vy * DT;
-      for (let it = 0; it < 3; it++) {
-        // The deepest point of the outline inside the ball. The floor is a plane.
-        let best: { pen: number; nx: number; ny: number; floor: boolean } | null = null;
-        for (let px = Math.floor((x - r) * 2) / 2; px <= x + r; px += 0.5) {
-          const sy = solid(px), isFloor = sy >= floorY - 0.01;
-          const qy = y > sy ? y : sy, dx = isFloor ? 0 : x - px, dy = y - qy, dd = Math.hypot(dx, dy);
-          if (dd < r) {
-            const pen = r - dd;
-            if (!best || pen > best.pen) best = { pen, nx: dd > 1e-6 ? dx / dd : 0, ny: dd > 1e-6 ? dy / dd : -1, floor: isFloor };
-          }
-        }
-        if (!best) break;
-        if (cfg.upright && !best.floor) {
-          // a springy ball: letter tops send it up more than sideways
-          const bx = best.nx * (1 - cfg.upright), by = best.ny * (1 - cfg.upright) - cfg.upright, bl = Math.hypot(bx, by);
-          best.nx = bx / bl; best.ny = by / bl;
-        }
-        x += best.nx * best.pen; y += best.ny * best.pen;
-        const vn = vx * best.nx + vy * best.ny;
-        if (vn < 0) {
-          let e = best.floor ? (homing ? Math.min(cfg.eFloor, 0.5) : cfg.eFloor) : cfg.e;
-          if (-vn < 50 * s) e = 0;
-          const tnx = -best.ny, tny = best.nx, vt = (vx * tnx + vy * tny) * (best.floor ? cfg.fFloor : cfg.f);
-          vx = -e * vn * best.nx + vt * tnx; vy = -e * vn * best.ny + vt * tny;
-          if (-vn > 140 * s) {
-            const amp = Math.min(0.46, -vn / (2600 * s));
-            if (amp > Math.abs(sq)) { sq = amp; sqv = 0; sqA = Math.atan2(best.ny, best.nx); }
-            hits.push({ t, x, y, v: -vn / s, floor: best.floor });
-          }
-        }
-        vx *= 1 - (best.floor ? cfg.rollFloor : cfg.roll) * DT;
-        if (best.floor && x > geo.lastInk - r * 0.5) homing = true;
-      }
-      const still = Math.abs(x - geo.tx) < 0.25 && Math.abs(vx) < 5 * s && Math.abs(vy) < 5 * s && Math.abs(y - geo.ty) < 0.4;
-      if (homing && still) { settled += DT; if (settled > 0.12) break; } else settled = 0;
+  const th = launch.thread;
+  let ang = 0, om = 0, hanging = !!th;
+  const throws = [...(launch.throws ?? [])];
+  let ride: { m: Throw; t: number; T: number; vin: number; dx: number; dy: number; vx: number; lean: number } | null = null;
+  let ghost = -1, ghostT = 0;
+  const crouch = launch.crouch;
+  let leapt = !crouch;
+
+  const nudge = (i: number, down: number, turn: number) => { lv[i] += down; lw[i] += turn; moved.add(i); };
+  const snap = (t: number) => {
+    const sp = Math.hypot(vx, vy);
+    const stretch = ride || hanging || !leapt ? 0 : Math.min(0.14, sp / 7000);
+    let a: number, sa: number, sb: number;
+    if (Math.abs(sq) > stretch * 0.8) { a = sqA; sa = 1 - sq; sb = 1 + sq * 0.6; } else { a = Math.atan2(vy, vx); sa = 1 + stretch; sb = 1 - stretch * 0.5; }
+    if (crouch) {
+      let k = crouch.size;
+      if (!leapt) {
+        const c = Math.sin(Math.pow(Math.max(0, (t / crouch.time - 0.35) / 0.65), 1.6) * Math.PI) * 0.34;
+        a = -Math.PI / 2; sa = 1 - c; sb = 1 + c * 0.7;
+      } else k += (1 - k) * (1 - Math.pow(1 - Math.min(1, (t - crouch.time) / 0.5), 3));
+      sa *= k; sb *= k;
     }
-    sqv += (-3400 * sq - 38 * sqv) * DT; sq += sqv * DT;
-    if (step % 4 === 0) {
-      const sp = Math.hypot(vx, vy) / s;
-      let k = 1;
-      if (cfg.sizeFrom && t >= hold && t < hold + 0.5) { const u = (t - hold) / 0.5; k = cfg.sizeFrom + (1 - cfg.sizeFrom) * (1 - Math.pow(1 - u, 3)); }
-      else if (cfg.sizeFrom && t < hold) k = cfg.sizeFrom;
-      const st = snapped && t >= hold ? Math.min(0.2, sp / 6500) : 0;
-      let a: number, sa: number, sb: number;
-      if (Math.abs(sq) > st * 0.8) { a = sqA; sa = 1 - sq; sb = 1 + sq * 0.62; } else { a = Math.atan2(vy, vx); sa = 1 + st; sb = 1 - st * 0.5; }
-      if (t < hold && cfg.crouch) { const cr = cfg.crouch(t); a = -Math.PI / 2; sa = 1 - cr; sb = 1 + cr * 0.7; }
-      frames.push({ x, y, a, sa: sa * k, sb: sb * k });
-      if (pend) thread.push(snapped ? null : { x, y, th });
+    // Two things at the same moment make one frame: the later one.
+    if (frames.length && frames[frames.length - 1].t >= t) { frames.pop(); thread.pop(); for (const l of leanLog) l.pop(); }
+    frames.push({ t, x, y, a, sa, sb });
+    thread.push(hanging ? ang : null);
+    for (let i = 0; i < n; i++) leanLog[i].push({ y: ly[i], tilt: lt[i] });
+  };
+
+  let t = 0;
+  for (let step = 0; t < maxT; step++, t = step * DT) {
+    if (step % SUB === 0) snap(t);
+    // The letters settle on their springs.
+    for (const { i } of inked) {
+      if (ride && (ride.m.letter === i || ride.m.with?.includes(i))) continue;
+      if (!moved.has(i)) continue;
+      lv[i] += (-SPRING * SPRING * ly[i] - SPRING_DAMP * lv[i]) * DT; ly[i] += lv[i] * DT;
+      lw[i] += (-SPRING * SPRING * lt[i] - SPRING_DAMP * lw[i]) * DT; lt[i] += lw[i] * DT;
     }
-    t += DT; step++;
+    sqv += (-3400 * sq - 42 * sqv) * DT; sq += sqv * DT;
+
+    if (!leapt && crouch) {
+      if (t >= crouch.time) { leapt = true; nudge(crouch.letter, 110, vx * 0.08); } else continue;
+    }
+
+    if (hanging && th) {
+      const u = Math.min(1, t / th.T), reach = th.b - th.a;
+      const hx = th.a + reach * (1 - (1 - u) ** 3), hv = u < 1 ? (3 * (1 - u) ** 2 * reach) / th.T : 0, ha = u < 1 ? (-6 * (1 - u) * reach) / (th.T * th.T) : 0;
+      om += (-(G / th.L) * Math.sin(ang) - (ha / th.L) * Math.cos(ang) - 0.1 * om) * DT; ang += om * DT;
+      x = hx + th.L * Math.sin(ang); y = th.y + th.L * Math.cos(ang);
+      vx = hv + th.L * Math.cos(ang) * om; vy = -th.L * Math.sin(ang) * om;
+      if (t > th.after && om > 0 && ang > th.snap) hanging = false;
+      continue;
+    }
+
+    if (ride) {
+      // The letter has the ball: down with it, then up, and away it goes.
+      ride.t += DT;
+      const m = ride.m, u = Math.min(1, ride.t / ride.T), T = ride.T;
+      const yy = (u ** 3 - 2 * u * u + u) * ride.vin * T + (u ** 3 - u * u) * -m.up * T;
+      for (const i of [m.letter, ...(m.with ?? [])]) { ly[i] = yy; lt[i] = ride.lean * u * u; moved.add(i); }
+      x = ride.dx; y = ride.dy + yy;
+      if (u >= 1) {
+        vx = ride.vx; vy = -m.up; spin = (-vx / r) * (ride.m.back ?? 1);
+        for (const i of [m.letter, ...(m.with ?? [])]) { lv[i] = -m.up * 0.55; lw[i] = 0; }
+        sq = -0.16; sqv = 0; sqA = Math.atan2(vy, vx);
+        ghost = m.letter; ghostT = t + 0.09;
+        ride = null;
+      }
+      continue;
+    }
+
+    vx -= DRAG * vx * DT; vy += (G - DRAG * vy) * DT;
+    x += vx * DT; y += vy * DT;
+
+    let touching = -2;
+    for (let pass = 0; pass < 3; pass++) {
+      let pen = 0, nx = 0, ny = 0, who = -2;
+      if (y + r > line && y < line && x > lineFrom && x < lineTo) { pen = y + r - line; ny = -1; nx = 0; who = -1; }
+      for (const { c, i } of inked) {
+        if (x < c.l - 16 || x > c.r + 16 || (t < ghostT && (i === ghost))) continue;
+        const f = c.field!, px = x - c.l, py = y - ly[i], d = distance(f, px, py);
+        if (r - d <= pen) continue;
+        const h = 0.6;
+        const gx = distance(f, px + h, py) - distance(f, px - h, py), gy = distance(f, px, py + h) - distance(f, px, py - h), gl = Math.hypot(gx, gy);
+        if (!(gl > 1e-6) || !Number.isFinite(gl)) continue;
+        pen = r - d; nx = gx / gl; ny = gy / gl; who = i;
+      }
+      if (who === -2) break;
+      touching = who;
+      x += nx * pen; y += ny * pen;
+      const sv = who >= 0 ? lv[who] : 0;
+      const vn = vx * nx + (vy - sv) * ny;
+      if (vn >= 0) continue;
+      const into = -vn;
+
+      const m = throws[0];
+      if (m && who === m.letter && m.wait === undefined && ny < -0.35) {
+        throws.shift();
+        hits.push({ t, x, y, v: into, letter: who });
+        // Never sink further than a letter comfortably can.
+        const T = Math.min(0.12, 112 / (into + m.up));
+        const tx = across({ x, y }, m.up, m.aim);
+        ride = { m, t: 0, T, vin: into, dx: x, dy: y - ly[who], vx: tx, lean: Math.max(-7, Math.min(7, tx / 45)) };
+        ly[who] = 0;
+        sq = Math.min(0.3, into / 2600); sqv = 0; sqA = -Math.PI / 2;
+        if (step % SUB) snap(t);
+        break;
+      }
+
+      const e = into < 45 ? 0 : who === -1 ? BOUNCE_LINE : BOUNCE;
+      const jn = (1 + e) * into / (who >= 0 ? 1 + LIGHT : 1);
+      const px = -ny, py = nx;
+      const slip = vx * px + (vy - sv) * py - spin * r;
+      const jt = Math.max(-GRIP * jn, Math.min(GRIP * jn, -slip / (1 + 1 / INERTIA)));
+      vx += jn * nx + jt * px; vy += jn * ny + jt * py; spin -= jt / (INERTIA * r);
+      if (who >= 0 && into > 45) {
+        const c = letters[who], mid = (c.l + c.r) / 2, half = (c.r - c.l) / 2;
+        nudge(who, -jn * ny * LIGHT * 1.3, (((x - mid) / half) * -ny - nx * 1.4) * jn * LIGHT * 0.9);
+      }
+      if (into > 90) {
+        const amp = Math.min(0.34, into / 2400);
+        if (amp > Math.abs(sq)) { sq = amp; sqv = 0; sqA = Math.atan2(ny, nx); }
+        hits.push({ t, x, y, v: into, letter: who });
+        if (step % SUB) snap(t);
+      }
+    }
+    if (touching > -2 && !ride) {
+      // Rolling costs a little: a soft ball on paper.
+      const sp = Math.hypot(vx, vy), k = Math.max(0, 1 - (3 + 130 / Math.max(sp, 1)) * DT);
+      vx *= k; vy *= k; spin *= k;
+    }
+
+    if (y > line + 60 || x > lineTo + 200 || x < -900) break;
+    if (Math.hypot(vx, vy) < 9 && touching > -2) calm += DT; else calm = 0;
+    const m = throws[0];
+    if (m?.wait !== undefined && calm > m.wait && (touching === m.letter || m.with?.includes(touching))) {
+      throws.shift(); calm = 0;
+      ride = { m, t: 0, T: 0.15, vin: 0, dx: x, dy: y, vx: across({ x, y }, m.up, m.aim), lean: 0 };
+      for (const i of [m.letter, ...(m.with ?? [])]) { ly[i] = 0; lv[i] = 0; }
+      continue;
+    }
+    if (calm > (m?.wait ?? 0) + 0.1) { if (touching === -1) rest = x; break; }
   }
-  frames.push({ x: geo.tx, y: geo.ty, a: 0, sa: 1, sb: 1 });
-  return { frames, hits, thread, t, homing: homing && t < cfg.maxT, snapT };
+  if (rest !== null) snap(t);
+  return { frames, hits, thread, rest, t, leans: new Map([...moved].map((i) => [i, leanLog[i]])) };
 }
 
-/** How good a run looks: it must come home; it should touch letters, move forward and not rattle. */
-export function judge(geo: Geo, res: Run, minGlyph = 0): number {
-  if (!res.homing) return -1e9;
-  const fl = res.hits.filter((h) => h.floor && h.x > geo.firstInk);
-  const first = fl.length ? fl[0].t : 99;
-  const gl = res.hits.filter((h) => !h.floor && h.t < first);
-  let back = 0;
-  for (let j = 1; j < gl.length; j++) if (gl[j].x < gl[j - 1].x - 4 * geo.s) back++;
-  let late = 0;
-  for (const h of res.hits) if (h.t > first && h.v > late) late = h.v;
-  let maxX = -1e9;
-  for (const f of res.frames) if (f.x > maxX) maxX = f.x;
-  const over = Math.max(0, maxX - (geo.tx + 140 * geo.s));
-  const offRight = maxX > geo.pageRight - geo.r * 2;
-  let rattle = 0;
-  for (let a = 0; a < res.hits.length; a++) {
-    let n = 0;
-    for (let b = a + 1; b < res.hits.length && res.hits[b].t - res.hits[a].t < 0.3; b++) if (Math.abs(res.hits[b].x - res.hits[a].x) < 14 * geo.s) n++;
-    if (n >= 3) rattle++;
+/** The flight before a launch, worked out backwards until the ball is off the page. */
+export function before(launch: Launch, page: { left: number; right: number; top: number; bottom: number }, r: number): Frame[] {
+  let { x, y, vx, vy } = launch;
+  const out: Frame[] = [];
+  for (let step = 1; step < 2 * FPS * SUB; step++) {
+    x -= vx * DT; y -= vy * DT;
+    vx += DRAG * vx * DT; vy -= (G - DRAG * vy) * DT;
+    if (step % SUB) continue;
+    const st = Math.min(0.14, Math.hypot(vx, vy) / 7000);
+    out.push({ t: -step * DT, x, y, a: Math.atan2(vy, vx), sa: 1 + st, sb: 1 - st * 0.5 });
+    if (x < page.left - 2 * r || x > page.right + 2 * r || y < page.top - 2 * r || y > page.bottom + 2 * r) break;
   }
-  return -rattle * 8 - Math.max(0, res.t - 7.5) * 4 + gl.length * 3 - back * 6 - Math.max(0, late - 700) / 100
-    - over / 30 - (offRight ? 50 : 0) - (gl.length < minGlyph ? 40 : 0);
+  return out.reverse();
 }
-
-// Tuned at 80px Spectral. On another screen the letters differ a little, so
-// `plan` tries small nudges around these until one lands well.
-const P = {
-  b: { dx: 0.436, h: 600, e: 0.6 },
-  hop: { x: 410, y: 71.49, vx: 328.86, vy: -9.14, e: 0.8374, eF: 0.8467, upright: 0.7391 },
-  tittle: { vx: 353, vy: -974, e: 0.643 },
-  pendulum: { a0: 620, a1: 321, T: 2.11, L: 202, snapAt: 0.304, minT: 2.9, e: 0.561 },
-};
-const NUDGE: Record<Arrival, Record<string, number>> = {
-  b: { dx: 1.4, e: 0.05 },
-  hop: { vx: 22, vy: 30, e: 0.03 },
-  tittle: { vx: 25, vy: 50, e: 0.03 },
-  pendulum: { a1: 25, snapAt: 0.04 },
-};
-
-export function variant(name: Arrival, geo: Geo, j: Record<string, number> = {}): Config {
-  const s = geo.s;
-  const J = (key: string) => j[key] ?? 0;
-  if (name === 'hop') {
-    const p = P.hop;
-    return { ...base(), x: geo.firstInk - p.x * s, y: geo.capTop - p.y * s, vx: (p.vx + J('vx')) * s, vy: (p.vy + J('vy')) * s,
-      e: p.e + J('e'), eFloor: p.eF, upright: p.upright, f: 0.999, roll: 0.02, minGlyph: 6 };
-  }
-  if (name === 'tittle' && geo.tittle) {
-    const p = P.tittle, tt = geo.tittle;
-    return { ...base(), x: tt.x, y: tt.y, vx: (p.vx + J('vx')) * s, vy: (p.vy + J('vy')) * s, e: p.e + J('e'),
-      hold: 1, sizeFrom: tt.d / (2 * geo.r), minGlyph: 2,
-      crouch: (t) => Math.sin(Math.pow(Math.max(0, (t - 0.35) / 0.65), 1.6) * Math.PI) * 0.34 };
-  }
-  if (name === 'pendulum') {
-    const p = P.pendulum, a0 = geo.firstInk - p.a0 * s, a1 = geo.firstInk + (p.a1 + J('a1')) * s, T = p.T, L = p.L * s;
-    const ay = geo.capTop - 40 * s - L;
-    return { ...base(), x: a0, y: ay + L, e: p.e, minGlyph: 2, pendulum: {
-      L, ay, damp: 0.1, minT: p.minT, snapAt: p.snapAt + J('snapAt'),
-      ax: (t) => { const u = Math.min(1, t / T); return a0 + (a1 - a0) * (1 - Math.pow(1 - u, 3)); },
-      axv: (t) => (t >= T ? 0 : (3 * Math.pow(1 - t / T, 2) * (a1 - a0)) / T),
-      aacc: (t) => (t >= T ? 0 : (-6 * (1 - t / T) * (a1 - a0)) / (T * T)),
-    } };
-  }
-  // the b, and the fallback for the tittle when there is no i to take it from
-  const stem = stemOf(geo, 'b') ?? { x: geo.firstInk + (geo.lastInk - geo.firstInk) * 0.6 };
-  return { ...base(), x: stem.x + (P.b.dx + J('dx')) * s, y: geo.capTop - P.b.h * s, e: P.b.e + J('e'), minGlyph: 3 };
-}
-
-/** The dot simply falls into place: what a screen gets when nothing else lands well. */
-export function fallbackDrop(geo: Geo): Run {
-  return simulate(geo, { ...base(), x: geo.tx, y: geo.capTop - 260 * geo.s, e: 0.5, eFloor: 0.5, f: 0.98, roll: 0.2, maxT: 6 });
-}
-
-export interface Plan extends Run {
-  cfg: Config;
-  score: number;
-}
-
-/** Simulate an arrival, nudging it until it lands well. Deterministic for a given outline. */
-export function plan(name: Arrival, geo: Geo, tries = 72): Plan {
-  const arrival: Arrival = name === 'tittle' && !geo.tittle ? 'b' : name;
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; };
-  let best: Plan | null = null;
-  for (let i = 0; i < tries; i++) {
-    const j: Record<string, number> = {};
-    const wide = 1 + Math.floor(i / 24);
-    if (i > 0) for (const k in NUDGE[arrival]) j[k] = rnd() * NUDGE[arrival][k] * wide;
-    const cfg = variant(arrival, geo, j);
-    const run = simulate(geo, cfg);
-    const score = judge(geo, run, cfg.minGlyph);
-    if (!best || score > best.score) best = { ...run, cfg, score };
-    if (i === 0 && score > 0) break;
-  }
-  if (!best || best.score < -1e8) {
-    const run = fallbackDrop(geo);
-    return { ...run, cfg: variant('b', geo), score: -1e9 };
-  }
-  return best;
-}
-
-/** Which arrival a visit gets: the next one in turn. */
-export const arrivalFor = (visit: number): Arrival => ARRIVALS[((visit % ARRIVALS.length) + ARRIVALS.length) % ARRIVALS.length];

@@ -120,20 +120,26 @@ for (let i = 1; i < introParts.length; i += 2) {
   :global(html.fs-wait) [data-stop] { color: transparent; }
 
   /* ---------- The ribbon: a bookmark in the newest post ---------- */
+  /* It starts a whole screen above the page, so it stays attached when the page
+     is pulled down past its top, and when it swings. */
   .ribbon {
+    --above: 100vh;
+    --hang: 124px;
     position: absolute;
     z-index: 2;
-    top: 0;
+    top: calc(-1 * var(--above));
     right: clamp(20px, 9vw, 140px);
     display: flex;
+    align-items: flex-end;
     justify-content: center;
     width: 34px;
-    height: 124px;
+    height: calc(var(--above) + var(--hang));
+    padding-bottom: 28px;
     background: var(--ribbon);
     box-shadow: inset -6px 0 0 rgba(43, 39, 34, 0.08);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
-    transform-origin: 50% 0;
-    transition: height 0.6s var(--ease-spring);
+    transform-origin: 50% var(--above);
+    transition: translate 0.6s var(--ease-spring);
     animation: ribbon-sway 2.8s 0.4s ease-out both;
   }
   .ribbon:hover { animation: ribbon-flutter 0.9s ease-in-out; }
@@ -151,17 +157,18 @@ for (let i = 1; i < introParts.length; i += 2) {
     30% { transform: rotate(-2deg); }
     65% { transform: rotate(1.5deg); }
   }
+  /* Printed at the tail end, so it comes out with the ribbon and always fits on it. */
   .ribbon__label {
-    margin-top: 18px;
+    white-space: nowrap;
     writing-mode: vertical-rl;
     font-size: 15px;
     color: var(--paper);
     opacity: 0;
     transition: opacity 0.4s 0.1s;
   }
-  .ribbon:hover, .ribbon:focus-visible { height: 172px; }
+  .ribbon:hover, .ribbon:focus-visible { translate: 0 calc(196px - var(--hang)); }
   .ribbon:hover .ribbon__label, .ribbon:focus-visible .ribbon__label { opacity: 1; }
-  @media (max-width: 640px) { .ribbon { height: 92px; } }
+  @media (max-width: 640px) { .ribbon { --hang: 92px; } }
 
   .letter__page { max-width: 640px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 32px); }
 

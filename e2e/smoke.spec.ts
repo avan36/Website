@@ -110,6 +110,45 @@ test.describe('the home page', () => {
     expect(errors).toEqual([]);
   });
 
+  test('all ten arrivals end exactly where the full stop goes', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/');
+    const ball = page.locator('[data-ball]');
+    for (let i = 0; i < 10; i++) {
+      await page.evaluate((n) => localStorage.setItem('fullStopArrival', String(n)), i);
+      const old = await ball.evaluate((el) => { const a = el.getAnimations()[0]; (window as any).was = a; return !!a; });
+      await page.keyboard.press('.');
+      await page.waitForFunction(() => { const a = document.querySelector('[data-ball]')!.getAnimations()[0]; return a && a !== (window as any).was; });
+      const off = await ball.evaluate((el) => {
+        const a = el.getAnimations()[0], t = a.effect!.getComputedTiming();
+        a.pause();
+        a.currentTime = Number(t.delay) + Number(t.duration) - 0.01;
+        const b = el.getBoundingClientRect(), again = document.querySelector('[data-again]')!.getBoundingClientRect();
+        a.currentTime = Number(t.delay);
+        const start = el.getBoundingClientRect();
+        return { x: b.x + b.width / 2 - again.x - 22, y: b.y + b.height / 2 - again.y - 22, moved: Math.hypot(start.x - b.x, start.y - b.y) };
+      });
+      expect(Math.abs(off.x), `arrival ${i}, ${old}`).toBeLessThan(0.6);
+      expect(Math.abs(off.y), `arrival ${i}`).toBeLessThan(0.6);
+      expect(off.moved, `arrival ${i}`).toBeGreaterThan(100);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('the ribbon hangs from above the page, and its label fits on it', async ({ page }) => {
+    await page.goto('/');
+    const ribbon = page.locator('.ribbon'), label = page.locator('.ribbon__label');
+    // Nothing shows above it when the page is pulled down past its top.
+    expect((await ribbon.boundingBox())!.y).toBeLessThan(-400);
+    await ribbon.focus();
+    await expect(label).toHaveCSS('opacity', '1');
+    await expect.poll(async () => (await label.boundingBox())!.y).toBeGreaterThan(8);
+    await expect.poll(async () => {
+      const r = (await ribbon.boundingBox())!, l = (await label.boundingBox())!;
+      return l.x >= r.x && l.x + l.width <= r.x + r.width && l.y + l.height <= r.y + r.height - 13;
+    }).toBe(true);
+  });
+
   test('every word you can tap in the intro does its thing, and the words stay the same', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');

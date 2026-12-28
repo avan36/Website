@@ -1,118 +1,139 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVALS, arrivalFor, fallbackDrop, judge, plan, simulate, stemOf, variant, type Geo } from '../physics';
+import { ARRIVALS, arrivalFor, landed, plan, RECIPES, touched } from '../arrivals';
+import { distance, fieldOf } from '../field';
+import { before, simulate, type Geo, type Launch } from '../physics';
+import { heading } from './heading';
 
-/**
- * A stand-in heading at 80px: "Hi, I'm Ambrose" as blocks of ink, with the
- * b taller than its neighbours like a real one, and the full stop's place
- * just past the last letter.
- */
-function blocks(size = 80): Geo {
-  const s = size / 80;
-  const word = "Hi, I'm Ambrose";
-  const chars: Geo['chars'] = [];
-  const tops: { l: number; r: number; t: number }[] = [];
-  let x = 0;
-  const baseline = 90 * s;
-  for (const ch of word) {
-    const w = (ch === ' ' ? 18 : ch === ',' || ch === "'" ? 12 : ch === 'm' ? 62 : 38) * s;
-    const h = (ch === ' ' ? 0 : ch === ',' ? 10 : ch === "'" ? 0 : /[HIAb]/.test(ch) || ch === 'i' ? 58 : 38) * s;
-    chars.push({ ch, l: x, r: x + w });
-    if (h) tops.push({ l: x + 3 * s, r: x + w - 3 * s, t: baseline - h });
-    if (ch === "'") tops.push({ l: x + 4 * s, r: x + 8 * s, t: baseline - 58 * s });
-    x += w;
-  }
-  const top = (px: number) => {
-    let t = Infinity;
-    for (const b of tops) if (px >= b.l && px <= b.r) t = Math.min(t, b.t);
-    return t;
-  };
-  const r = 4.4 * s;
-  return {
-    s, r, tx: x + 6 * s, ty: baseline - r, top,
-    capTop: baseline - 58 * s, firstInk: tops[0].l, lastInk: tops[tops.length - 1].r,
-    chars, pageRight: x + 400 * s,
-    tittle: { x: chars[1].l + 19 * s, y: baseline - 66 * s, d: 9 * s },
-  };
-}
+const plain = heading(), dotless = heading(true);
+const geoFor = (name: string) => (name === 'tittle' ? dotless : plain);
+/** How far the ball's centre is from the nearest ink, with the letters standing still. */
+const clear = (geo: Geo, x: number, y: number) => Math.min(...geo.letters.map((c) => (c.field ? distance(c.field, x - c.l, y) : Infinity)));
 
-describe('the full stop', () => {
-  it('takes turns: a different arrival each visit, around and around', () => {
-    expect([0, 1, 2, 3, 4, 5].map(arrivalFor)).toEqual(['b', 'hop', 'tittle', 'pendulum', 'b', 'hop']);
-    expect(arrivalFor(-1)).toBe('pendulum');
+describe('the shape of a letter', () => {
+  it('is measured from the edge of its ink, in every direction', () => {
+    const w = 40, h = 40, bits = new Uint8Array(w * h);
+    for (let y = 16; y < 24; y++) for (let x = 16; x < 24; x++) bits[y * w + x] = 1;
+    const f = fieldOf({ w, h, res: 2, ox: 0, oy: 0, bits });
+    expect(distance(f, 5, 10)).toBeCloseTo(3, 1);
+    expect(distance(f, 10, 5)).toBeCloseTo(3, 1);
+    expect(distance(f, 15, 15)).toBeCloseTo(Math.hypot(3, 3), 0);
+    expect(distance(f, 10, 10)).toBe(0);
+    expect(distance(f, -50, 10)).toBe(Infinity);
   });
+});
 
-  it('finds the stem of the b as the highest ink in it', () => {
-    const geo = blocks();
-    const b = geo.chars.find((c) => c.ch === 'b')!;
-    const stem = stemOf(geo, 'b')!;
-    expect(stem.x).toBeGreaterThan(b.l);
-    expect(stem.x).toBeLessThan(b.r);
-    expect(stem.y).toBeCloseTo(geo.capTop);
-    expect(stemOf(geo, 'z')).toBeNull();
-  });
+describe('the ball', () => {
+  const drop = (x: number, more: Partial<Launch> = {}) => simulate(plain, { x, y: -300, vx: 0, vy: 0, ...more });
 
-  it('dropped beside its place, it falls, bounces and comes to rest there', () => {
-    const geo = blocks();
-    const run = fallbackDrop(geo);
-    expect(run.homing).toBe(true);
-    expect(run.hits.length).toBeGreaterThan(0);
-    const end = run.frames[run.frames.length - 1];
-    expect(end).toEqual({ x: geo.tx, y: geo.ty, a: 0, sa: 1, sb: 1 });
-    // the frame before the last is already there: no jump at the end
-    const prev = run.frames[run.frames.length - 2];
-    expect(Math.abs(prev.x - geo.tx)).toBeLessThan(0.5);
-    expect(Math.abs(prev.y - geo.ty)).toBeLessThan(0.5);
-  });
-
-  it('never sinks into a letter', () => {
-    const geo = blocks();
-    const run = simulate(geo, variant('b', geo));
-    for (const f of run.frames.slice(0, -1)) {
-      const t = Math.min(geo.top(f.x), geo.ty + geo.r);
-      // the centre stays above the ink by about its radius, give or take one step of travel
-      expect(f.y).toBeLessThan(t + 1);
+  it('never bounces where there is nothing: beside the heading it just falls', () => {
+    for (const x of [-60, -20, plain.tx + 120]) {
+      const run = drop(x);
+      expect(run.hits).toEqual([]);
+      expect(run.rest).toBeNull();
+      expect(run.frames.at(-1)!.y).toBeGreaterThan(40);
     }
   });
 
-  it('a run that never comes home scores as a failure', () => {
-    const geo = blocks();
-    const run = simulate(geo, { ...variant('b', geo), x: -1000, maxT: 1 });
-    expect(judge(geo, run)).toBe(-1e9);
+  it('bounces off a letter, lower each time, and the letter gives', () => {
+    const run = drop(140);
+    expect(plain.letters[run.hits[0].letter].ch).toBe('I');
+    expect(run.leans.has(run.hits[0].letter)).toBe(true);
+    const after = run.frames.filter((f) => f.t > run.hits[0].t);
+    expect(Math.min(...after.map((f) => f.y))).toBeGreaterThan(-300);
+    expect(Math.min(...after.map((f) => f.y))).toBeLessThan(run.hits[0].y - 40);
   });
 
-  for (const size of [80, 64, 38]) {
-    it(`every arrival ends at rest in its place at ${size}px, in under 12 seconds`, () => {
-      const geo = blocks(size);
-      for (const name of ARRIVALS) {
-        const p = plan(name, geo);
-        const end = p.frames[p.frames.length - 1];
-        expect(end.x, name).toBe(geo.tx);
-        expect(end.y, name).toBe(geo.ty);
-        expect(p.t, name).toBeLessThan(12);
-        for (const f of p.frames) {
-          expect(Number.isFinite(f.x) && Number.isFinite(f.y) && Number.isFinite(f.sa) && Number.isFinite(f.sb), name).toBe(true);
-          expect(f.x, name).toBeLessThan(geo.pageRight);
+  it('bounces off the side of a letter too', () => {
+    const b = plain.letters.findIndex((c) => c.ch === 'b');
+    const run = simulate(plain, { x: 430, y: -52, vx: -500, vy: -60 });
+    expect(run.hits[0].letter).toBe(b);
+    const next = run.frames.find((f) => f.t > run.hits[0].t + 0.05)!;
+    expect(next.x).toBeGreaterThan(run.hits[0].x);
+  });
+
+  it('flies in from off the page, joining the throw without a jump', () => {
+    const launch = { x: 0, y: -80, vx: 400, vy: 100 };
+    const page = { left: -340, right: 900, top: -290, bottom: 500 };
+    const flight = before(launch, page, plain.r);
+    expect(flight[0].x < page.left || flight[0].y > page.bottom || flight[0].y < page.top).toBe(true);
+    const last = flight.at(-1)!;
+    expect(last.t).toBeCloseTo(-1 / 60);
+    expect(Math.hypot(last.x - launch.x, last.y - launch.y)).toBeLessThan(8);
+  });
+});
+
+describe('the ten arrivals', () => {
+  it('take turns: a different one each visit, around and around', () => {
+    expect(ARRIVALS).toHaveLength(10);
+    expect(new Set(ARRIVALS.map((_, i) => arrivalFor(i))).size).toBe(10);
+    expect(arrivalFor(10)).toBe(ARRIVALS[0]);
+    expect(arrivalFor(-1)).toBe(ARRIVALS[9]);
+  });
+
+  for (const name of ARRIVALS) {
+    describe(name, () => {
+      const geo = geoFor(name), run = plan(name, geo);
+
+      it('lands on the first throw, in good time', () => {
+        expect(run.tries).toBe(1);
+        expect(run.t).toBeLessThan(7);
+      });
+
+      it('meets a letter before anything else', () => {
+        expect(run.hits[0].letter).toBeGreaterThanOrEqual(0);
+        expect(touched(run).length).toBeGreaterThan(0);
+      });
+
+      it('ends exactly in its place, without a jump', () => {
+        expect(run.frames.at(-1)).toMatchObject({ x: geo.tx, y: geo.ty, sa: 1, sb: 1 });
+        const prev = run.frames.at(-2)!;
+        expect(Math.hypot(prev.x - geo.tx, prev.y - geo.ty)).toBeLessThan(0.6);
+      });
+
+      it('moves smoothly and never through a letter', () => {
+        run.frames.forEach((f, i) => {
+          expect([f.t, f.x, f.y, f.a, f.sa, f.sb].every(Number.isFinite)).toBe(true);
+          if (i) {
+            const p = run.frames[i - 1];
+            expect(f.t).toBeGreaterThan(p.t);
+            expect(Math.hypot(f.x - p.x, f.y - p.y)).toBeLessThan(32);
+          }
+          // A letter that dips takes the ball down with it, so look only where none has moved.
+          const moving = [...run.leans.values()].some((l) => Math.abs(l[i]?.y ?? 0) > 0.5);
+          if (!moving && !(run.launch.crouch && f.t < run.launch.crouch.time + 0.1)) expect(clear(geo, f.x, f.y), `at ${f.t}`).toBeGreaterThan(geo.r - 2.2);
+        });
+      });
+
+      it('has a clear way in, on a desktop and on a phone', () => {
+        if (run.launch.thread || run.launch.crouch) return;
+        for (const page of [{ left: -348, right: 932, top: -294, bottom: 506 }, { left: -108, right: 692, top: -308, bottom: 1334 }]) {
+          for (const f of before(run.launch, page, geo.r)) expect(clear(geo, f.x, f.y)).toBeGreaterThan(geo.r);
         }
-      }
+      });
+
+      it('still lands when the letters are a hair different, as in another browser', () => {
+        for (const d of [-0.15, 0.1, 0.2]) {
+          const other: Geo = { ...geo, r: geo.r + d / 4, letters: geo.letters.map((c, i) => ({ ...c, l: c.l + d * Math.sin(i * 2.4), r: c.r + d * Math.sin(i * 2.4) })) };
+          expect(plan(name, other).tries).toBeGreaterThan(0);
+        }
+      });
     });
   }
 
-  it('plays the same way for the same letters', () => {
-    const a = plan('hop', blocks()), b = plan('hop', blocks());
-    expect(a.frames.length).toBe(b.frames.length);
-    expect(a.frames[100]).toEqual(b.frames[100]);
+  it('play the same way for the same letters', () => {
+    expect(plan('lob', plain).frames).toEqual(plan('lob', heading()).frames);
   });
 
-  it('the pendulum swings on its thread, then lets go', () => {
-    const geo = blocks();
-    const p = plan('pendulum', geo);
-    expect(p.thread[0]).not.toBeNull();
-    expect(p.snapT).not.toBeNull();
-    expect(p.thread[p.thread.length - 1]).toBeNull();
+  it('without an i to take the dot from, the tittle becomes the drop', () => {
+    expect(plan('tittle', plain).launch.crouch).toBeUndefined();
   });
 
-  it('without an i to take the dot from, the tittle falls back to the b', () => {
-    const geo = { ...blocks(), tittle: undefined };
-    expect(plan('tittle', geo).cfg.hold).toBeUndefined();
+  it('a throw that misses does not count, and with none left the dot simply drops into place', () => {
+    const miss = simulate(plain, { x: -100, y: -300, vx: 0, vy: 0 });
+    expect(landed(plain, 'drop', miss)).toBe(false);
+    const run = plan('drop', plain, 0);
+    expect(run.tries).toBe(0);
+    expect(run.frames.at(-1)).toMatchObject({ x: plain.tx, y: plain.ty });
+    expect(RECIPES.drop.known).toHaveLength(RECIPES.drop.range.length);
   });
 });

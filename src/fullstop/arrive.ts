@@ -1,8 +1,9 @@
 // Plays the full stop's arrival on the home page's heading. The page renders
 // the full stop in place, so without JavaScript, or with reduced motion, it
 // is simply there. A head script hides it until this runs (`html.fs-wait`).
-import { ARRIVALS, arrivalFor, FPS, plan, type Arrival } from './physics';
-import { measure } from './measure';
+import { ARRIVALS, arrivalFor, plan, type Arrival } from './arrivals';
+import { readHeading, toPage } from './measure';
+import { before } from './physics';
 
 const KEY = 'fullStopArrival';
 const DOTLESS = '\u0131';
@@ -50,70 +51,72 @@ export function mountFullStop(box: HTMLElement) {
 
     const iIndex = chars.findIndex((c) => c.dataset.ch === 'i');
     if (arrival === 'tittle' && iIndex >= 0) { chars[iIndex].textContent = DOTLESS; chars[iIndex].dataset.ch = DOTLESS; }
-    const geo = measure({ box, chars, stop, mark, dotless: arrival === 'tittle' && iIndex >= 0 ? iIndex : undefined });
+    const geo = readHeading(chars.map((c) => (c.dataset.ch === DOTLESS ? 'i' : c.dataset.ch!)), h1, arrival === 'tittle' ? iIndex : -1);
     const res = plan(arrival, geo);
-    const { r } = geo;
-    const dur = ((res.frames.length - 1) * 1000) / FPS;
+    const at = toPage(box, h1, chars[0], mark), { s } = at, r = geo.r * s;
+    // Hung on a thread, or sitting on the i, it is already where it starts. Thrown, it flies in from off the page.
+    const flight = res.launch.thread || res.launch.crouch ? [] : before(res.launch, at.page, geo.r);
+    const frames = [...flight, ...res.frames];
+    const t0s = frames[0].t, span = frames[frames.length - 1].t - t0s, dur = span * 1000;
+    const when = (t: number) => Math.min(1, Math.max(0, (t - t0s) / span));
 
-    ball.style.width = ball.style.height = `${2 * r}px`;
-    again.style.left = px(geo.tx - 22);
-    again.style.top = px(geo.ty - 22);
+    ball.style.width = ball.style.height = px(2 * r);
+    again.style.left = px(at.x(geo.tx) - 22);
+    again.style.top = px(at.y(geo.ty) - 22);
 
     const a = ball.animate(
-      res.frames.map((f) => ({
+      frames.map((f) => ({
+        offset: when(f.t),
         opacity: 1,
-        transform: `translate(${px(f.x - r)},${px(f.y - r)}) rotate(${f.a.toFixed(3)}rad) scale(${f.sa.toFixed(3)},${f.sb.toFixed(3)}) rotate(${(-f.a).toFixed(3)}rad)`,
+        transform: `translate(${px(at.x(f.x) - r)},${px(at.y(f.y) - r)}) rotate(${f.a.toFixed(3)}rad) scale(${f.sa.toFixed(3)},${f.sb.toFixed(3)}) rotate(${(-f.a).toFixed(3)}rad)`,
       })),
       { duration: dur, delay, easing: 'linear', fill: 'both' },
     );
     anims.push(a);
 
-    // Each letter the dot lands on gives a little, like a key under a finger.
-    const last: Record<number, number> = {};
-    for (const h of res.hits) {
-      if (h.floor || h.v < 150) continue;
-      let best = -1, bd = 1e9;
-      geo.chars.forEach((c, i) => {
-        if (!c.ch.trim()) return;
-        const d = h.x < c.l ? c.l - h.x : h.x > c.r ? h.x - c.r : 0;
-        if (d < bd) { bd = d; best = i; }
-      });
-      if (best < 0 || (last[best] !== undefined && h.t - last[best] < 0.14)) continue;
-      last[best] = h.t;
-      const c = geo.chars[best], dip = Math.min(3.2, h.v / 350) * geo.s, mid = (c.l + c.r) / 2;
-      const tilt = Math.max(-1, Math.min(1, (h.x - mid) / ((c.r - c.l) / 2))) * dip * 0.7;
-      anims.push(chars[best].animate([
-        { transform: 'translateY(0) rotate(0deg)' },
-        { transform: `translateY(${px(dip)}) rotate(${tilt.toFixed(2)}deg)`, offset: 0.16 },
-        { transform: `translateY(${px(-dip * 0.3)}) rotate(${(-tilt * 0.3).toFixed(2)}deg)`, offset: 0.48 },
-        { transform: 'translateY(0) rotate(0deg)' },
-      ], { duration: 560, delay: delay + h.t * 1000, easing: 'cubic-bezier(.3,.7,.4,1)' }));
+    // The letters it hits give and spring back, exactly as the engine moved them.
+    for (const [i, leans] of res.leans) {
+      const still = (k: number) => Math.abs(leans[k].y) * s < 0.03 && Math.abs(leans[k].tilt) < 0.03;
+      let first = 0, last = leans.length - 1;
+      while (first < last && still(first)) first++;
+      while (last > first && still(last)) last--;
+      if (first === last) continue;
+      const rest = { transform: 'none' };
+      anims.push(chars[i].animate([
+        rest,
+        { ...rest, offset: when(res.frames[Math.max(0, first - 1)].t) },
+        ...leans.slice(first, last + 1).map((l, k) => ({ offset: when(res.frames[first + k].t), transform: `translateY(${px(l.y * s)}) rotate(${l.tilt.toFixed(2)}deg)` })),
+        { ...rest, offset: when(res.frames[Math.min(leans.length - 1, last + 1)].t) },
+        rest,
+      ], { duration: dur, delay, easing: 'linear' }));
     }
 
-    if (arrival === 'tittle' && geo.tittle) {
+    if (res.launch.crouch && geo.tittle) {
       // A new dot grows back on the i once the first has gone.
-      const tt = geo.tittle;
-      tittle.style.width = tittle.style.height = px(tt.d);
-      tittle.style.left = px(tt.x - tt.d / 2);
-      tittle.style.top = px(tt.y - tt.d / 2);
+      const tt = geo.tittle, d = tt.d * s;
+      tittle.style.width = tittle.style.height = px(d);
+      tittle.style.left = px(at.x(tt.x) - d / 2);
+      tittle.style.top = px(at.y(tt.y) - d / 2);
       anims.push(tittle.animate([
         { opacity: 1, transform: 'scale(0)' },
         { opacity: 1, transform: 'scale(1.3)', offset: 0.55 },
         { opacity: 1, transform: 'scale(0.92)', offset: 0.8 },
         { opacity: 1, transform: 'scale(1)' },
-      ], { duration: 700, delay: delay + ((res.cfg.hold ?? 0) + 0.9) * 1000, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'both' }));
+      ], { duration: 700, delay: delay + (res.launch.crouch.time + 0.9) * 1000, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'both' }));
     }
 
-    if (arrival === 'pendulum' && res.thread.some(Boolean)) {
+    if (res.launch.thread) {
       // The thread hangs from above the page; when it snaps it springs up and away.
       const H = thread.offsetHeight;
-      let lastT = res.thread.find(Boolean)!, snapI = -1;
-      const tk = res.frames.map((_, i) => {
-        const t = res.thread[i];
-        if (t) { lastT = t; return { opacity: 1, transform: `translate(${px(t.x - 0.5)},${px(t.y - H)}) rotate(${(-t.th).toFixed(4)}rad)` }; }
-        if (snapI < 0) snapI = i;
-        const u = (i - snapI) / FPS, lift = 1400 * u * u + 260 * u;
-        return { opacity: Math.max(0, 1 - u / 0.4), transform: `translate(${px(lastT.x - 0.5)},${px(lastT.y - H - lift)}) rotate(${(-lastT.th).toFixed(4)}rad)` };
+      let k = 0;
+      const tk = res.frames.map((f, i) => {
+        if (res.thread[i] !== null) k = i;
+        const u = f.t - res.frames[k].t, hung = res.frames[k];
+        return {
+          offset: when(f.t),
+          opacity: Math.max(0, 1 - u / 0.4),
+          transform: `translate(${px(at.x(hung.x) - 0.5)},${px(at.y(hung.y) - H - 1400 * u * u - 260 * u)}) rotate(${(-res.thread[k]!).toFixed(4)}rad)`,
+        };
       });
       anims.push(thread.animate(tk, { duration: dur, delay, easing: 'linear', fill: 'both' }));
     }

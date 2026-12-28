@@ -141,13 +141,14 @@ const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
     --read: 0;
     position: fixed;
     z-index: 5;
-    top: 0;
+    /* It starts above the window, so its top never shows when it swings. */
+    top: -40px;
     right: clamp(24px, 6vw, 120px);
     width: 22px;
-    height: calc(36px + var(--read) * 130px);
+    height: calc(76px + var(--read) * 130px);
     background: var(--ribbon);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
-    transform-origin: 50% 0;
+    transform-origin: 50% 40px;
     transition: height 0.25s ease-out;
     pointer-events: none;
   }
