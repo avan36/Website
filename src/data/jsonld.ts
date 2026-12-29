@@ -18,7 +18,7 @@ export function personNode() {
     jobTitle: person.role,
     description: person.intro,
     alumniOf: { '@type': 'CollegeOrUniversity', name: 'Wesleyan University' },
-    sameAs: [person.github, person.linkedin],
+    sameAs: [person.github, person.linkedin, person.substack],
   };
 }
 

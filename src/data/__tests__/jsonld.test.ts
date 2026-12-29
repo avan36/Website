@@ -7,7 +7,7 @@ describe('structured data', () => {
     const node = personNode();
     expect(node['@id']).toBe('https://www.ambrosevannier.com/#person');
     expect(node.name).toBe(person.name);
-    expect(node.sameAs).toEqual([person.github, person.linkedin]);
+    expect(node.sameAs).toEqual([person.github, person.linkedin, person.substack]);
   });
 
   it('marks middle place as his app, at middleplace.app, with its App Store page', () => {
