@@ -28,6 +28,8 @@ export type Project = {
   creditLine?: string;
   /** Finished with: the home page lists it under "Past projects". */
   past?: boolean;
+  /** The home page links straight here instead of to /work/<slug>. */
+  homeHref?: string;
 };
 
 export const projects: Project[] = [
@@ -37,6 +39,7 @@ export const projects: Project[] = [
     headline: 'The journal that writes back.',
     blurb: "A journal that remembers who's who and picks up where you left off.",
     platforms: 'iPhone · iPad · Mac',
+    homeHref: 'https://middleplace.app',
     color: 'var(--c-middle-place)',
     hex: '#2e9c8f',
     landmark: 'cabin',

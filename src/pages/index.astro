@@ -82,7 +82,7 @@ for (let i = 1; i < introParts.length; i += 2) {
     <p class="making" id="work">
       <span class="letter-muted">And making</span>{' '}
       {current.map((p, i) => (
-        <Fragment><a class="ink ink--sun" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < current.length - 1 ? ', ' : ' '}</Fragment>
+        <Fragment><a class="ink ink--sun" href={p.homeHref ?? `/work/${p.slug}`} rel={p.homeHref ? 'noopener' : undefined} style={`--c:${p.hex}`}>{p.name}</a>{i < current.length - 1 ? ', ' : ' '}</Fragment>
       ))}
       and <a class="ink ink--sun" href="https://iblinked.app" rel="noopener" style="--c:#ff8a5f">Blink</a>, with <a class="ink" href="https://jeremyzay.com" rel="noopener">Jeremy</a>.
     </p>
