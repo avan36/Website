@@ -65,6 +65,7 @@ export const projects: Project[] = [
     headline: "Know what you'll love before you order.",
     blurb: 'Scan a drinks menu and it ranks every drink against your taste.',
     platforms: 'iPhone',
+    homeHref: 'https://busybeer.app/',
     color: 'var(--c-busy-beer)',
     hex: '#f29a1f',
     landmark: 'taproom',

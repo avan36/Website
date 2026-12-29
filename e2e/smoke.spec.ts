@@ -196,6 +196,7 @@ test.describe('the home page', () => {
     await page.goto('/#work');
     await expect(page.locator('#work')).toBeInViewport();
     await expect(page.locator('#work').getByRole('link', { name: 'middle place' })).toHaveAttribute('href', 'https://middleplace.app');
+    await expect(page.locator('#work').getByRole('link', { name: 'busy beer' })).toHaveAttribute('href', 'https://busybeer.app/');
   });
 
   test('the footer leaves out the adventure and how it works, which keep their addresses', async ({ page }) => {
