@@ -1,6 +1,6 @@
 // Little things that happen when you tap a word in "I'm a software developer
-// and product manager. I make tools ... and apps that treat people's lives
-// with care." Each word has its own: software types itself again, developer
+// and product manager. I make tools and apps that treat people's lives with
+// care." Each word has its own: software types itself again, developer
 // gets its braces, product bursts into the colors of everything I've made,
 // manager puts its letters in order, tools tighten, apps get a notification,
 // and care sends up a heart. Nothing here changes the words themselves.
