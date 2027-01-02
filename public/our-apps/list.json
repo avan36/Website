@@ -1,0 +1,14 @@
+{
+  "sentence": {
+    "both": "We’re [Ambrose](https://www.ambrosevannier.com) and [Jeremy](https://jeremyzay.com), and we make small apps with care.",
+    "ambrose": "I’m [Ambrose](https://www.ambrosevannier.com), and I make small apps with care.",
+    "jeremy": "I’m [Jeremy](https://jeremyzay.com), and I make small apps with care."
+  },
+  "apps": [
+    { "id": 6777842850, "name": "middle place", "line": "A journal that remembers", "icon": "middlePlace", "by": "ambrose" },
+    { "id": 6782775632, "name": "busy beer", "line": "Ranks a menu to your taste", "icon": "busyBeer", "by": "ambrose" },
+    { "id": 6833646098, "name": "Blink", "line": "Photos that vanish after one look", "icon": "blink", "by": "both" },
+    { "id": 6761410303, "name": "Sonar", "line": "Podcast ratings and reviews", "icon": "sonar", "by": "jeremy" },
+    { "id": 6828297572, "name": "Thaw", "line": "Turns chalkboards into notes", "icon": "thaw", "by": "jeremy" }
+  ]
+}
