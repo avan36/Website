@@ -255,6 +255,7 @@ Press the full stop to watch the next. `src/fullstop/physics.ts` is the engine (
 - **Tight edges:** a signed-in browser only reaches the mailbox from the board itself. Every wrong password counts, even a burst sent all at once, and each lockout in a row waits longer (15 minutes, then 30, then an hour). Bodies over 64 KB are turned away, and nobody can flood the board.
 - **The 404** page: lost at sea, with a sailboat bobbing under a question mark, and the way home, to the island or to the bottle.
 - Everything in `public/` (the busy beer and QuizMate sites, terms, `app-ads.txt`) is served byte for byte, because the App Store and AdMob depend on those URLs.
+- **Our apps** (`public/our-apps/list.json`): the sentence, apps and taglines on the About page in Blink, middle place and busy beer. `by` says whose each app is (`ambrose`, `jeremy` or `both`), and the page picks a few at random each time it opens. To change what it shows, edit the list and merge. A new app needs its icon here too, 168 pixels square, named as in `icon`. Released apps read this address, so it can't move.
 
 ## How it's built
 
