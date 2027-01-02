@@ -1,0 +1,10 @@
+---
+// A page's title. It ends in a full stop in color (blue, or the project's own),
+// which drops into place as the page opens. The island's color wipe closes onto
+// it (data-wipe-target, see EntranceReveal).
+import { endTitle } from './type';
+interface Props { text: string; color?: string; id?: string }
+const { text, color, id } = Astro.props;
+const { lead, last, stop, added } = endTitle(text);
+---
+<h1 class="letter-title" id={id} style={color ? `--c:${color}` : undefined}>{lead}<span class="nowrap">{last}<span class="letter-title__at" data-wipe-target aria-hidden="true"></span><span class="letter-title__stop" aria-hidden={added ? 'true' : undefined}>{stop}</span></span></h1>

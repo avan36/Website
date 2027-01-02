@@ -9,10 +9,8 @@
 <style is:global>
   .prose {
     font-family: var(--font-read);
-    font-optical-sizing: auto;
-    /* ~18px on phones, settling at 21px on desktop */
-    font-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.3125rem);
-    line-height: 1.6;
+    font-size: clamp(22px, 2vw, 25px);
+    line-height: 1.58;
     font-weight: 400;
     color: var(--ink);
     font-kerning: normal;
@@ -21,12 +19,6 @@
     hanging-punctuation: first allow-end last;
     overflow-wrap: break-word;
   }
-  /* Light text on a dark ground reads heavier; take a little weight off. */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .prose { font-weight: 370; }
-  }
-  :root[data-theme='dark'] .prose { font-weight: 370; }
-
   .prose > * { margin-block: 0; }
   .prose > * + * { margin-block-start: 1.1em; }
 
@@ -34,54 +26,45 @@
   .prose li,
   .prose blockquote { text-wrap: pretty; }
 
-  /* Headings: the display face, tight but not shouty */
+  /* Headings: larger, and no bolder */
   .prose h2,
   .prose h3,
   .prose h4 {
     font-family: var(--font-display);
-    font-weight: 650;
     color: var(--ink);
-    letter-spacing: -0.02em;
     text-wrap: balance;
   }
   .prose h2 {
-    font-size: 1.4em;
-    line-height: 1.15;
+    font-size: 1.5em;
+    line-height: 1.2;
     margin-block-start: 2.1em;
   }
   .prose h3 {
-    font-size: 1.12em;
+    font-size: 1.2em;
     line-height: 1.25;
-    letter-spacing: -0.01em;
     margin-block-start: 1.9em;
   }
   .prose h4 {
-    font-size: 0.82em;
+    font-size: 1em;
     line-height: 1.3;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ink-2);
+    color: var(--muted);
     margin-block-start: 1.9em;
   }
   .prose :is(h2, h3, h4) + * { margin-block-start: 0.6em; }
 
-  .prose strong, .prose b { font-weight: 640; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .prose :is(strong, b) { font-weight: 600; }
-  }
-  :root[data-theme='dark'] .prose :is(strong, b) { font-weight: 600; }
+  .prose strong, .prose b { font-weight: 600; }
   .prose em, .prose i { font-style: italic; }
 
-  /* Links: quiet underline in the accent, solid on hover. No transition. */
+  /* Links: a fine line under them, which takes the color when you point. */
   .prose a {
     color: var(--link);
     text-decoration-line: underline;
-    text-decoration-thickness: 0.06em;
-    text-underline-offset: 0.18em;
-    text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent);
     text-decoration-skip-ink: auto;
   }
-  .prose a:hover { text-decoration-color: currentColor; }
+  .prose a:hover { color: var(--accent); text-decoration-color: currentColor; }
 
   /* Lists: hang the markers in the margin so the text edge stays clean */
   .prose ul,
@@ -109,8 +92,7 @@
   .prose blockquote {
     margin-inline: 0;
     padding-inline-start: 1.1em;
-    border-inline-start: 2px solid var(--link);
-    font-style: italic;
+    border-inline-start: 2px solid var(--accent);
     color: var(--ink-2);
   }
   .prose blockquote > * + * { margin-block-start: 0.8em; }
@@ -148,12 +130,6 @@
   }
   .prose pre code { font-size: 0.78em; padding: 0; background: none; box-shadow: none; }
   .prose pre span { color: var(--shiki-light, inherit) !important; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .prose pre { color: var(--shiki-dark, var(--ink)) !important; }
-    :root:not([data-theme='light']) .prose pre span { color: var(--shiki-dark, inherit) !important; }
-  }
-  :root[data-theme='dark'] .prose pre { color: var(--shiki-dark, var(--ink)) !important; }
-  :root[data-theme='dark'] .prose pre span { color: var(--shiki-dark, inherit) !important; }
 
   /* Media: full column width, softly rounded */
   .prose img,
@@ -203,7 +179,7 @@
     text-align: start;
     vertical-align: top;
   }
-  .prose th { font-family: var(--font-ui); font-weight: 650; font-size: 0.85em; color: var(--ink-2); }
+  .prose th { font-weight: 600; font-size: 0.85em; color: var(--ink-2); }
 
   .prose sup,
   .prose sub { line-height: 0; font-size: 0.7em; }
@@ -212,6 +188,6 @@
 
   /* Footnotes (GFM) */
   .prose .footnotes { margin-block-start: 3em; font-size: 0.85em; color: var(--ink-2); }
-  .prose .footnotes h2 { font-size: 0.9em; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .prose .footnotes h2 { font-size: 1em; color: var(--muted); }
   .prose [data-footnote-ref] { text-decoration: none; }
 </style>

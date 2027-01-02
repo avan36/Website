@@ -1,18 +1,12 @@
 ---
-// The letter: the layout the home page, the writing and the project pages
-// share (src/styles/letter.css). No header bar: other pages carry the name at
-// the top like a letterhead, and every page ends with the same few links.
-import '@fontsource/spectral/latin-300.css';
-import '@fontsource/spectral/latin-300-italic.css';
-import '@fontsource/spectral/latin-400.css';
-import '@fontsource/spectral/latin-400-italic.css';
-import '@fontsource/spectral/latin-500.css';
-import '@fontsource/spectral-sc/latin-400.css';
+// The letter: the layout every page but the island shares
+// (src/styles/letter.css). No header bar: other pages carry the name at the top
+// like a letterhead, and every page ends with the same few links.
 import '../styles/letter.css';
 import Base from './Base.astro';
 // The two weights the first screen is set in, fetched before the CSS asks for them.
-import spectral300 from '@fontsource/spectral/files/spectral-latin-300-normal.woff2?url';
-import spectral400 from '@fontsource/spectral/files/spectral-latin-400-normal.woff2?url';
+import light from '../fonts/fullstop-300.woff2?url';
+import regular from '../fonts/fullstop-400.woff2?url';
 
 interface Props {
   title: string;
@@ -26,28 +20,28 @@ interface Props {
   noindex?: boolean;
 }
 const { title, description, image, type, canonical, home = false, noindex = false } = Astro.props;
+const here = Astro.url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
+const current = (href: string) => (here === href ? 'page' : undefined);
 ---
-<Base title={title} description={description} image={image} type={type} canonical={canonical} theme="light" bodyClass="letter" noindex={noindex}>
-  <link rel="preload" href={spectral300} as="font" type="font/woff2" crossorigin slot="head" />
-  <link rel="preload" href={spectral400} as="font" type="font/woff2" crossorigin slot="head" />
+<Base title={title} description={description} image={image} type={type} canonical={canonical} theme="light" themeColor="#f8f8f9" bodyClass="letter" noindex={noindex}>
+  <link rel="preload" href={light} as="font" type="font/woff2" crossorigin slot="head" />
+  <link rel="preload" href={regular} as="font" type="font/woff2" crossorigin slot="head" />
   <script is:inline slot="head">
     // Things that write or arrive by themselves wait for this; with reduced motion they're simply there.
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
   </script>
   <slot name="head" slot="head" />
-  {!home && <header class="letter-head"><a class="sc" href="/" aria-label="Ambrose Vannier, home">Ambrose Vannier</a></header>}
+  {!home && <header class="letter-head"><a href="/" aria-label="Ambrose Vannier, home">Ambrose Vannier</a></header>}
   <slot />
   <footer class="letter-foot">
-    <a class="ink ink--more" href="/blog">Writing</a>
-    <a class="ink" href="/about">About</a>
-    <a class="ink" href="/contact">Contact</a>
-    <a class="ink" href="https://github.com/avan36" rel="noopener">GitHub</a>
-    <a class="ink" href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
-    <a class="ink" href="https://ambrosev.substack.com" rel="noopener">Substack</a>
-    <a class="ink ink--island" href="/island">The island</a>
-    <p class="letter-foot__more">
-      <a href="/rss.xml">RSS</a>
-    </p>
+    <a href="/blog" aria-current={current('/blog')}>Writing</a>
+    <a href="/about" aria-current={current('/about')}>About</a>
+    <a href="/contact" aria-current={current('/contact')}>Contact</a>
+    <a href="https://github.com/avan36" rel="noopener">GitHub</a>
+    <a href="https://www.linkedin.com/in/ambrosev" rel="noopener">LinkedIn</a>
+    <a href="https://ambrosev.substack.com" rel="noopener">Substack</a>
+    <a class="ink--island" href="/island">The island</a>
+    <a href="/rss.xml">RSS</a>
   </footer>
 </Base>
 

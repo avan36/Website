@@ -1,13 +1,14 @@
 ---
-// About: who I am, set as a letter, in a page that's calm to read. The name card tells my own
-// name's story the way Etymon tells a word's, and everything else points at
-// something I've actually made or written.
+// About: who I am. My own name's story is told the way Etymon tells a word's,
+// each form set larger than the one before it until it's the name I answer to,
+// and everything else points at something I've actually made or written.
 import Letter from '../layouts/Letter.astro';
-import Ornament from '../components/letter/Ornament.astro';
+import Title from '../components/letter/Title.astro';
 import Signature from '../components/letter/Signature.astro';
 import { person, bySlug } from '../data/projects';
 import { name, lede, cares as caresData, path as pathData } from '../data/about';
 import { getPosts, postUrl } from '../components/blog/posts';
+import { curly } from '../components/letter/type';
 
 const posts = await getPosts();
 const c = (slug?: string) => (slug && bySlug(slug)?.hex) || 'var(--accent)';
@@ -22,53 +23,57 @@ const cares = caresData.map((x) => ({
   }),
 }));
 const path = pathData.map((x) => ({ ...x, color: c(x.tint) }));
+
+// The page is titled with what the name comes to: "So, roughly: an immortal basket-maker."
+const title = name.sum.split(/(?<=\.)\s/)[0];
+// Each form of a word is larger than the last, and they all end the same size (px at full width).
+const grown = (i: number, n: number) => Math.round(118 * Math.pow(30 / 118, n === 1 ? 0 : ((n - 1 - i) / (n - 1)) * (n > 4 ? 1 : 0.6)));
+const size = (px: number) => `font-size:clamp(${Math.max(19, Math.round(px * 0.62))}px, ${(px / 12.8).toFixed(2)}vw, ${px}px)`;
 ---
 <Letter title="About · Ambrose Vannier" description="Ambrose Vannier is a software developer and product manager who studied computer science and history at Wesleyan. Here's what he cares about, what he's made and where his name comes from.">
-  <main id="main" class="about">
-    <header class="about__head" aria-labelledby="about-title">
-      <h1 class="about__title rise" id="about-title" style="--i:0">Hi, I'm Ambrose.</h1>
-      <Ornament class="about__rule" />
-    </header>
+  <main id="main" class="letter-page">
+    <Title text={title} />
 
-    <section class="about__intro">
-      <p class="about__lede rise" style="--i:1">{lede}</p>
-      <p class="about__body rise" style="--i:2">
-        This site is one of them. It's a tiny island you can <a class="ink" href="/island?view=island">walk around</a>, and the same island is also a <a class="ink" href="/island?view=map">pixel map</a>, a <a class="ink" href="/island?view=text">text adventure</a> and a <a class="ink" href="/island?view=list">plain list</a>, because underneath it's <a class="ink" href="/colophon">one world made of data</a>.
-      </p>
-    </section>
+    <div class="part part--near part--bare">
+      <div class="part__label" aria-hidden="true"></div>
+      <div class="part__body">
+        <p class="letter-lede">{curly(lede)}</p>
+        <p class="this">
+          This site is one of them. It’s a tiny island you can <a class="ink" href="/island?view=island">walk around</a>, and the same island is also a <a class="ink" href="/island?view=map">pixel map</a>, a <a class="ink" href="/island?view=text">text adventure</a> and a <a class="ink" href="/island?view=list">plain list</a>, because underneath it’s <a class="ink" href="/colophon">one world made of data</a>.
+        </p>
+      </div>
+    </div>
 
-    <aside class="name rise" style="--i:3" aria-labelledby="name-title">
-      <p class="name__kicker sc" id="name-title">My name, the way Etymon would tell it</p>
+    <section class="name" aria-labelledby="name-title">
+      <h2 class="part__label name__title" id="name-title">My name, the way Etymon would tell it</h2>
       {name.parts.map((w) => (
         <div class="name__word">
-          <h2 class="name__head" lang={w.lang}>{w.word}</h2>
-          <ol class="name__path">
-            {w.stages.map((s) => (
-              <li><span class="name__lang">{s.lang}</span><span class="name__form" lang={s.lang === 'English' ? 'en' : undefined}>{s.form}</span>{s.gloss && <span class="name__gloss">{s.gloss}</span>}</li>
+          <ol class="stages" aria-label={w.word}>
+            {w.stages.map((s, i) => (
+              <li class="stage">
+                <span class="stage__form" lang={s.lang === 'English' ? 'en' : undefined} style={size(grown(i, w.stages.length))}>{s.form}</span>
+                <span class="stage__about">{s.lang}{s.gloss && <span class="stage__gloss">{s.gloss}</span>}</span>
+              </li>
             ))}
           </ol>
           {w.note && w.em && (
-            <p class="name__note">{w.note.slice(0, w.note.indexOf(w.em))}<em>{w.em}</em>{w.note.slice(w.note.indexOf(w.em) + w.em.length)}</p>
+            <p class="name__note">{curly(w.note.slice(0, w.note.indexOf(w.em)))}<em>{w.em}</em>{curly(w.note.slice(w.note.indexOf(w.em) + w.em.length))}</p>
           )}
         </div>
       ))}
-      <p class="name__sum">{name.sum}</p>
-    </aside>
+      <p class="name__note">{curly(name.sum)}</p>
+    </section>
 
-    <section class="about__section" aria-labelledby="cares-title">
-      <h2 class="letter-label" id="cares-title">What I care about</h2>
-      <ul class="cares" role="list">
+    <section class="part" aria-labelledby="cares-title">
+      <h2 class="part__label" id="cares-title">What I care about</h2>
+      <ul class="part__body cares" role="list">
         {cares.map((x) => (
           <li class="care">
-            <h3 class="care__title">{x.title}</h3>
-            {'quote' in x ? (
-              <blockquote class="care__quote"><p>“{x.quote}”</p></blockquote>
-            ) : (
-              <p class="care__body">{x.body}</p>
-            )}
+            <h3 class="care__title">{curly(x.title)}</h3>
+            {'quote' in x ? <blockquote class="care__body"><p>“{curly(x.quote)}”</p></blockquote> : <p class="care__body">{curly(x.body)}</p>}
             <p class="care__links">
               {x.links.map((l) => (
-                <a class="ink ink--sun" href={l.href} style={`--c:${l.color}`}>{l.label}</a>
+                <a class="ink ink--sun" href={l.href} style={`--c:${l.color}`}>{curly(l.label)}</a>
               ))}
             </p>
           </li>
@@ -76,177 +81,80 @@ const path = pathData.map((x) => ({ ...x, color: c(x.tint) }));
       </ul>
     </section>
 
-    <section class="about__section" aria-labelledby="path-title">
-      <h2 class="letter-label" id="path-title">Along the way</h2>
-      <ol class="path" role="list">
+    <section class="part" aria-labelledby="path-title">
+      <h2 class="part__label" id="path-title">Along the way</h2>
+      <ol class="part__body cares" role="list">
         {path.map((x) => (
-          <li class="path__item" style={`--c:${x.color}`}>
-            <span class="path__dot" aria-hidden="true"></span>
-            <h3 class="path__what">{x.href ? <a href={x.href}>{x.what}</a> : x.what}</h3>
-            <p class="path__detail">{x.detail}</p>
+          <li class="care step" style={`--c:${x.color}`}>
+            <h3 class="step__what">{x.href ? <a class="ink" href={x.href}>{x.what}</a> : x.what}</h3>
+            <p class="step__detail">{curly(x.detail)}</p>
           </li>
         ))}
       </ol>
     </section>
 
-    <section class="about__section" aria-labelledby="next-title">
-      <h2 class="letter-label" id="next-title">Where to next</h2>
-      <ul class="letter-list" role="list">
-        <li><a class="letter-row next" href="/island"><span class="letter-row__title">Explore the island</span><span class="next__note">Everything I've made, as places you can walk to</span></a></li>
-        <li><a class="letter-row next" href="/blog"><span class="letter-row__title">Read my writing</span><span class="next__note">Essays and notes, posted from the end of the pier</span></a></li>
-        <li><a class="letter-row next" href="/contact"><span class="letter-row__title">Say hello</span><span class="next__note">I read every message</span></a></li>
-        <li><a class="letter-row next" href={person.github} rel="noopener"><span class="letter-row__title">GitHub <span aria-hidden="true">↗</span></span><span class="next__note">The code behind most of it</span></a></li>
-      </ul>
+    <section class="part" aria-labelledby="next-title">
+      <h2 class="part__label" id="next-title">Where to next</h2>
+      <div class="part__body">
+        <ul class="letter-list" role="list">
+          <li><a class="letter-row to" href="/island"><span class="letter-row__title">Explore the island</span><span class="to__note">Everything I’ve made, as places you can walk to</span></a></li>
+          <li><a class="letter-row to" href="/blog"><span class="letter-row__title">Read my writing</span><span class="to__note">Essays and notes, posted from the end of the pier</span></a></li>
+          <li><a class="letter-row to" href="/contact"><span class="letter-row__title">Say hello</span><span class="to__note">I read every message</span></a></li>
+          <li><a class="letter-row to" href={person.github} rel="noopener"><span class="letter-row__title">GitHub</span><span class="to__note">The code behind most of it</span></a></li>
+        </ul>
+        <p class="letter-sig about__sig"><Signature /></p>
+      </div>
     </section>
-
-    <footer class="about__sign">
-      <Ornament />
-      <p class="about__sig"><Signature /></p>
-    </footer>
   </main>
 </Letter>
 
 <style>
-  .about {
-    width: min(100% - 2 * var(--gutter), 37.5rem);
-    margin-inline: auto;
-    padding-top: clamp(64px, 10vw, 120px);
-  }
+  .this { margin-top: 24px; color: var(--paper-ink-2); }
+  .this a { color: var(--paper-ink); }
 
-  /* ---------- Opening ---------- */
-  .about__head { display: grid; justify-items: center; gap: 22px; text-align: center; }
-  .about__title { font-family: var(--font-letter); font-size: clamp(2.6rem, 1.9rem + 3vw, 3.9rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.01em; }
-  .about__head :global(.about__rule) { animation: letter-rule 1s 0.3s var(--ease-out) both; }
-  .about__intro { display: grid; gap: 18px; margin-top: clamp(36px, 5vw, 52px); }
-  .about__lede { font-size: 22px; line-height: 1.55; color: var(--paper-ink); text-wrap: pretty; }
-  .about__body { font-size: 19px; line-height: 1.65; color: var(--paper-ink-2); }
+  /* ---------- The name ---------- */
+  .name { margin-top: clamp(96px, 12vw, 156px); }
+  .name__title { margin-bottom: 36px; padding-bottom: 14px; border-bottom: 1px solid var(--paper-line); text-wrap: balance; }
+  .name__word + .name__word { margin-top: clamp(56px, 6vw, 80px); }
+  .stages { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .stage { display: flex; flex-wrap: wrap; align-items: baseline; }
+  .stage__form { flex: 0 0 max(43.3%, min(100%, 290px)); font-weight: 300; line-height: 1.12; letter-spacing: -0.015em; }
+  .stage__about { flex: 1 1 200px; font-size: 19px; line-height: 1.35; color: var(--paper-ink-2); }
+  .stage__gloss { display: block; color: var(--paper-ink); }
+  .name__note { margin-top: 26px; text-wrap: pretty; }
+  /* Under the languages, where there's a second column. */
+  @media (min-width: 600px) { .name__note { padding-left: max(43.3%, 290px); } }
 
-  /* The name card: an index card from a museum of words, tucked into the letter. */
-  .name {
-    position: relative;
-    display: grid;
-    gap: var(--space-5);
-    margin-top: clamp(48px, 7vw, 72px);
-    padding: clamp(22px, 3.4vw, 34px);
-    border-radius: 3px;
-    background: #fbf8f1;
-    box-shadow: 0 1px 0 rgba(43, 39, 34, 0.05), 0 18px 40px -22px rgba(43, 39, 34, 0.45), inset 0 0 0 1px rgba(43, 39, 34, 0.07);
-    transform: rotate(-0.8deg);
-    transition: transform 0.7s var(--ease-spring);
-  }
-  .name:hover { transform: rotate(0deg) translateY(-2px); }
-  /* The card's red rule sits under its heading, however many lines that takes. */
-  .name { --pad: clamp(22px, 3.4vw, 34px); }
-  .name__kicker {
-    margin-inline: calc(-1 * var(--pad));
-    padding: 0 var(--pad) 14px;
-    border-bottom: 1px solid color-mix(in srgb, var(--ribbon) 55%, transparent);
-    font-size: 15px;
-    color: var(--paper-ink-2);
-  }
-  .name__word { display: grid; gap: var(--space-3); }
-  .name__head { font-family: var(--font-letter); font-weight: 400; font-size: clamp(2rem, 1.6rem + 1.6vw, 2.6rem); line-height: 1; color: var(--c-etymon); }
-  .name__path { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-  .name__path li {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr);
-    column-gap: var(--space-3);
-    align-items: baseline;
-    padding: 3px 0 3px 22px;
-  }
-  .name__path li::before {
+  /* ---------- What matters, and the path ---------- */
+  .cares { margin: 0; padding: 0; list-style: none; }
+  .care { padding: 24px 0 28px; border-bottom: 1px solid var(--paper-line); }
+  .care:first-child { border-top: 1px solid var(--paper-line); }
+  .care__title { font-size: 30px; line-height: 1.2; }
+  :global(body.letter) .care__title { font-weight: 300; letter-spacing: -0.01em; }
+  .care__body { margin: 10px 0 0; text-wrap: pretty; }
+  .care__links { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 12px; }
+
+  .step { position: relative; padding: 15px 0 17px; }
+  /* Each step has its project's full stop in the margin when you point at it. */
+  .step::before {
     content: '';
     position: absolute;
-    left: 3px;
-    top: 12px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #fbf8f1;
-    box-shadow: inset 0 0 0 1.5px var(--c-etymon);
-  }
-  .name__path li:last-child::before { background: var(--c-etymon); }
-  .name__path li:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: 7px;
-    top: 21px;
-    bottom: -12px;
-    width: 1px;
-    background: color-mix(in srgb, var(--c-etymon) 40%, transparent);
-  }
-  .name__lang { grid-row: span 2; font-family: var(--font-letter-sc); font-size: 14px; color: var(--paper-ink-2); line-height: 1.4; }
-  .name__form { font-style: italic; font-size: 1.2rem; line-height: 1.3; }
-  .name__path li:last-child .name__form { font-style: normal; font-weight: 500; }
-  .name__gloss { grid-column: 2; font-size: 15px; color: var(--paper-ink-2); line-height: 1.35; }
-  .name__note { font-size: 17px; line-height: 1.55; color: var(--paper-ink-2); }
-  .name__sum { padding-top: var(--space-4); border-top: 1px dashed color-mix(in srgb, var(--paper-ink) 22%, transparent); font-style: italic; font-size: 1.15rem; color: var(--paper-ink); }
-  @media (max-width: 480px) {
-    .name { transform: none; }
-    .name__path li { grid-template-columns: minmax(0, 1fr); }
-    .name__lang { grid-row: auto; }
-    .name__gloss { grid-column: 1; }
-  }
-
-  /* ---------- Sections ---------- */
-  .about__section { margin-top: clamp(64px, 9vw, 96px); }
-  .about__section > .letter-label { margin-bottom: 18px; }
-
-  .cares { display: grid; margin: 0; padding: 0; list-style: none; }
-  .care { display: grid; gap: 10px; padding: 22px 0 24px; border-top: 1px solid var(--paper-line); }
-  .care:last-child { border-bottom: 1px solid var(--paper-line); }
-  .care__title { font-family: var(--font-letter); font-size: 24px; font-weight: 400; line-height: 1.25; }
-  .care__body { font-size: 18px; line-height: 1.6; color: var(--paper-ink-2); }
-  .care__quote { margin: 0; padding-left: 18px; border-left: 1px solid var(--ribbon); }
-  .care__quote p { font-style: italic; font-size: 20px; line-height: 1.5; color: var(--paper-ink); }
-  .care__links { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 17px; }
-  .care__links a { display: inline-block; padding-block: 6px; }
-
-  .path { display: grid; margin: 0; padding: 0; list-style: none; }
-  .path__item { position: relative; display: grid; gap: 2px; padding: 0 0 26px 30px; }
-  .path__item::before {
-    content: '';
-    position: absolute;
-    left: 4.5px;
-    top: 18px;
-    bottom: 4px;
-    width: 1px;
-    background: var(--paper-line);
-  }
-  .path__item:last-child { padding-bottom: 0; }
-  .path__item:last-child::before { display: none; }
-  .path__dot {
-    position: absolute;
-    left: 0;
-    top: 9px;
-    width: 10px;
-    height: 10px;
+    left: -18px;
+    top: 28px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--c);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 16%, var(--paper));
-    transition: transform 0.5s var(--ease-spring);
+    opacity: 0;
+    transform: scale(0.2);
+    transition: opacity 0.2s, transform 0.35s var(--ease-spring);
   }
-  .path__item:hover .path__dot { transform: scale(1.35); }
-  .path__what { font-family: var(--font-letter); font-size: 21px; font-weight: 400; line-height: 1.35; }
-  .path__what a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.5s var(--ease-out); }
-  .path__what a:hover { background-size: 100% 1px; }
-  .path__detail { font-style: italic; font-size: 17px; line-height: 1.5; color: var(--paper-ink-2); }
+  .step:hover::before { opacity: 1; transform: none; }
+  .step__what { font-size: 26px; line-height: 1.25; }
+  .step__detail { margin-top: 4px; color: var(--paper-ink-2); }
 
-  .next { display: grid; gap: 2px; }
-  .next__note { font-style: italic; font-size: 16px; color: var(--paper-ink-2); }
-
-  .about__sign { display: grid; justify-items: center; gap: 28px; margin-top: clamp(72px, 10vw, 110px); }
-  .about__sig { font-size: clamp(68px, 3rem + 3vw, 88px); line-height: 1; }
-
-  .rise { animation: rise 900ms var(--ease-out) both; animation-delay: calc(var(--i) * 80ms + 60ms); }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-  @media (min-width: 481px) {
-    .name.rise { animation-name: rise-card; }
-  }
-  @keyframes rise-card { from { opacity: 0; transform: translateY(18px) rotate(2deg); } }
-  @media (prefers-reduced-motion: reduce) {
-    .rise, .about__head :global(.about__rule) { animation: none; }
-    .name, .path__dot { transition: none; }
-  }
+  .to { flex-wrap: wrap; gap: 2px 24px; }
+  .to__note { font-size: 17px; color: var(--paper-ink-2); }
+  .about__sig { margin-top: 64px; }
+  @media (prefers-reduced-motion: reduce) { .step::before { transition: none; } }
 </style>

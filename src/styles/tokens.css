@@ -39,22 +39,21 @@
   --flag-purple: #9b4f96;
   --flag-blue: #0038a8;
 
-  /* The home page is a letter: warm paper, ink, a blue for links and the
-     signature, and an oxblood ribbon. */
-  --paper: #f6f1e7;
-  --paper-ink: #2b2722;
-  --paper-ink-2: #6b6359; /* 5.2:1 on --paper */
-  --paper-line: rgba(43, 39, 34, 0.12);
-  --paper-blue: #2f3d6b;
-  --ribbon: #8a3b2e;
+  /* Every page but the island is a letter: a near-white page, near-black ink
+     and one full stop, in blue. Point at a link and it takes the same blue. */
+  --paper: #f8f8f9;
+  --paper-ink: #16171d;
+  --paper-ink-2: #5d5f6a; /* 6:1 on --paper */
+  --paper-line: rgba(22, 23, 29, 0.14);
+  --stop: #2b43f0; /* 6.3:1 on --paper */
+  --oops: #b3202a; /* when a form needs something: 6.4:1 on --paper */
 
   /* Type */
   --font-display: 'Bricolage Grotesque Variable', ui-rounded, system-ui, sans-serif;
   --font-ui: 'Bricolage Grotesque Variable', system-ui, -apple-system, sans-serif;
   --font-read: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-letter: 'Spectral', 'Iowan Old Style', Georgia, serif;
-  --font-letter-sc: 'Spectral SC', 'Spectral', Georgia, serif;
+  --font-letter: 'Fullstop', 'Gill Sans', Optima, Candara, system-ui, sans-serif;
   --font-hand: 'Mrs Saint Delafield', 'Snell Roundhand', cursive;
 
   --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.94rem);

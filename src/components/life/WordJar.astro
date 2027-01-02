@@ -66,18 +66,17 @@ const slips: [number, number, number][] = [
     display: grid;
     gap: var(--space-5);
     align-items: center;
-    justify-items: center;
-    text-align: center;
+    justify-items: start;
   }
-  .jar__art { width: clamp(150px, 34vw, 200px); height: auto; overflow: visible; }
+  .jar__art { width: clamp(128px, 12vw, 150px); height: auto; overflow: visible; }
   .jar__glass-back { fill: color-mix(in oklab, var(--sky) 18%, var(--bg-raised)); }
   .jar__glass { fill: none; stroke: color-mix(in oklab, var(--ink) 30%, transparent); stroke-width: 3; stroke-linejoin: round; }
   .jar__neck { fill: color-mix(in oklab, var(--sky) 22%, var(--bg-raised)); stroke: color-mix(in oklab, var(--ink) 30%, transparent); stroke-width: 3; }
   .jar__lid { fill: var(--p); stroke: color-mix(in oklab, var(--p) 60%, var(--ink)); stroke-width: 2; }
   .jar__lid-line { stroke: color-mix(in oklab, #fff 40%, transparent); stroke-width: 1.5; stroke-linecap: round; }
   .jar__shine { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 4; stroke-linecap: round; }
-  .jar__label { fill: #fff6df; stroke: #e2cfa6; stroke-width: 1; }
-  .jar__label-text { font-family: var(--font-read); font-style: italic; font-size: 13px; fill: #6b5b3e; }
+  .jar__label { fill: var(--bg-raised); stroke: var(--line-strong); stroke-width: 1; }
+  .jar__label-text { font-family: var(--font-read); font-size: 13px; fill: var(--ink-3); }
 
   /* The ink's surface starts at y=40; the jar's inside runs 58..186 (128
      tall). Slide it down to the top, then by the unfilled share of that. */
@@ -87,34 +86,33 @@ const slips: [number, number, number][] = [
   }
   .jar__ink { fill: color-mix(in oklab, var(--p) 78%, var(--bg-raised)); }
   .jar__surface { fill: color-mix(in oklab, var(--p) 55%, #fff); }
-  .jar__slip { fill: #fff6df; opacity: 0.85; }
+  .jar__slip { fill: var(--bg-raised); opacity: 0.85; }
 
   .jar__count {
     font-family: var(--font-display);
-    font-size: var(--step-4);
-    font-weight: 750;
-    letter-spacing: -0.04em;
+    font-size: clamp(44px, 4.4vw, 56px);
+    font-weight: 300;
+    letter-spacing: -0.02em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
   }
   .jar__plus { color: var(--p); margin-left: 0.04em; }
-  .jar__what { margin-top: var(--space-2); font-weight: 650; color: var(--ink-2); }
+  .jar__what { margin-top: var(--space-2); }
   .jar__since {
     display: inline-block;
     margin-top: var(--space-3);
     padding: 4px 12px;
     border-radius: var(--r-pill);
-    font-size: var(--step--1);
-    font-weight: 650;
+    font-size: 17px;
     color: color-mix(in oklab, var(--p) 60%, var(--ink));
     background: color-mix(in oklab, var(--p) 14%, var(--bg-raised));
   }
   .jar__since:empty { display: none; }
-  .jar__meta { margin-top: var(--space-3); max-width: 34ch; font-size: var(--step--1); color: var(--ink-3); }
+  .jar__meta { margin-top: var(--space-3); max-width: 34ch; font-size: 17px; line-height: 1.45; color: var(--ink-3); }
 
   @media (min-width: 640px) {
-    .jar { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; gap: var(--space-6); }
+    .jar { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); }
   }
   @media (prefers-reduced-motion: reduce) {
     .jar__level { transition: none; }

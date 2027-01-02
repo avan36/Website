@@ -3,6 +3,7 @@
 // by stage. Letters that survive glide into place, new ones ink in (tinted by
 // the stream they arrived through, then drying to ink), lost ones blur away.
 // The journeys are Etymon's own data; see wordJourney.ts.
+import { curly } from '../../letter/type';
 import ToyFrame from '../ToyFrame.astro';
 import Replay from '../Replay.astro';
 import { JOURNEYS, LANGS, MAX_STAGES, displayForm, formatYear, ringParts, spanLabel, spokenYear } from './wordJourney';
@@ -91,7 +92,7 @@ const endStage = first.path[end];
 
     <div class="wj__stories">
       {JOURNEYS.map((j, wi) => (
-        <p class:list={['wj__story', { 'is-active': wi === 0 }]} data-story={wi} aria-hidden={wi !== 0 ? 'true' : undefined}>{ringParts(j.story).map((p) => (p.ring ? <span class="ring">{p.t}</span> : p.t))}</p>
+        <p class:list={['wj__story', { 'is-active': wi === 0 }]} data-story={wi} aria-hidden={wi !== 0 ? 'true' : undefined}>{curly(j.story).split(/(\S*\u0325\S*)/).map((part, k) => (k % 2 ? <span class="whole">{ringParts(part).map((p) => (p.ring ? <span class="ring">{p.t}</span> : p.t))}</span> : part))}</p>
       ))}
     </div>
     <p class="visually-hidden" aria-live="polite" data-wj-live></p>
@@ -241,6 +242,8 @@ const endStage = first.path[end];
   }
   .wj__word :global(.g.has-ring)::after { bottom: 0.03em; left: 40%; }
   .ring { display: inline-block; line-height: 1; }
+  /* A word with a ring in it doesn't break at the ring. */
+  .whole { white-space: nowrap; }
   .ring::after { bottom: 0.02em; }
   .wj__measure { position: absolute; visibility: hidden; white-space: pre; pointer-events: none; }
   .wj__meaning {

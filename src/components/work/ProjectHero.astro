@@ -1,151 +1,64 @@
 ---
+// The top of a project's page: its name, ending in a full stop in its own
+// color, one line about it, and a band of that color with the thing itself in
+// it: two phones, a picture of the site, or the app's icon.
 import type { Project } from '../../data/projects';
-import Landmark from './Landmark.astro';
-import ProjectActions from './ProjectActions.astro';
-import Ornament from '../letter/Ornament.astro';
+import Title from '../letter/Title.astro';
+import Browser from './Browser.astro';
+import { curly } from '../letter/type';
 interface Props { project: Project }
 const { project } = Astro.props;
-const hasActions = project.links.some((l) => l.kind === 'appstore' || l.kind === 'primary');
+const phones = project.shots.filter((s) => s.frame === 'phone').slice(0, 2);
+const site = project.shots.find((s) => s.frame === 'browser');
 ---
-<section class="hero">
-  <div class="hero__stage rise" style="--i:0">
-    <div class="sun" data-wipe-target>
-      <span class="sun__ripple" aria-hidden="true"></span>
-      <span class="sun__ripple sun__ripple--2" aria-hidden="true"></span>
-      {project.icon
-        ? <img class="sun__icon" src={project.icon} width="256" height="256" alt="" />
-        : <span class="sun__landmark"><Landmark kind={project.landmark} /></span>}
-    </div>
-  </div>
+<Title text={project.name} color={project.color} />
+<div class="part part--near part--bare">
+  <div class="part__label" aria-hidden="true"></div>
+  <div class="part__body"><p class="letter-lede">{curly(project.headline)}</p></div>
+</div>
 
-  <h1 class="hero__title">
-    <span class="hero__name sc rise" style="--i:1">{project.name}<span class="visually-hidden">: </span></span>
-    <span class="hero__headline rise" style="--i:2">{project.headline}</span>
-  </h1>
-  <Ornament class="hero__rule rise" />
-  <p class="hero__blurb rise" style="--i:3">{project.blurb}</p>
-  <p class="hero__meta rise" style="--i:4">
-    <span>{project.platforms}</span>
-    <span aria-hidden="true">·</span>
-    <a class="hero__place" href="/island">
-      <svg width="11" height="14" viewBox="0 0 14 18" aria-hidden="true"><path d="M7 0C3.1 0 0 3 0 6.9 0 12 7 18 7 18s7-6 7-11.1C14 3 10.9 0 7 0Zm0 9.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2Z" fill="currentColor" /></svg>
-      <span><span class="visually-hidden">On the island: </span>{project.landmarkName}</span>
-    </a>
-  </p>
-  {hasActions && (
-    <div class="hero__actions rise" style="--i:5"><ProjectActions project={project} /></div>
-  )}
-</section>
+{phones.length > 0 ? (
+  <div class="band band--phones bleed">
+    {phones.map((s) => <img src={s.src} alt={s.alt} width={s.width} height={s.height} decoding="async" />)}
+  </div>
+) : site ? (
+  <div class="band band--site bleed"><Browser project={project} shot={site} eager /></div>
+) : project.icon ? (
+  <div class="band band--icon bleed"><img src={project.icon} width="256" height="256" alt={`The ${project.name} app icon.`} decoding="async" /></div>
+) : null}
 
 <style>
-  .hero {
-    position: relative;
+  .band {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: clamp(48px, 7vw, 88px) clamp(20px, 5vw, 32px) 0;
-    text-align: center;
-    isolation: isolate;
-  }
-  /* A soft wash of the project's color behind the sun, like light on paper. */
-  .hero::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    top: -20%;
-    left: 50%;
-    width: min(900px, 140vw);
-    aspect-ratio: 1;
-    translate: -50% 0;
-    background: radial-gradient(closest-side, color-mix(in oklab, var(--p) 14%, transparent), transparent 70%);
-    pointer-events: none;
-  }
-
-  .sun {
-    --size: clamp(116px, 14vw, 168px);
-    position: relative;
-    width: var(--size);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background:
-      radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--p) 55%, #fff) 0%, transparent 58%),
-      var(--p);
-    box-shadow:
-      0 24px 60px -12px color-mix(in oklab, var(--p) 55%, transparent),
-      inset 0 -10px 24px color-mix(in oklab, var(--p) 70%, #000 30%);
-  }
-  .sun__ripple {
-    position: absolute;
-    inset: -12%;
-    border-radius: 50%;
-    border: 1px solid color-mix(in oklab, var(--p) 40%, transparent);
-    animation: ripple 5s var(--ease-out) infinite;
-    pointer-events: none;
-  }
-  .sun__ripple--2 { animation-delay: 2.5s; }
-  @keyframes ripple {
-    0% { transform: scale(0.9); opacity: 0; }
-    20% { opacity: 1; }
-    100% { transform: scale(1.4); opacity: 0; }
-  }
-  .sun__icon {
-    width: 56%;
-    border-radius: 23%;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.35);
-    transform: rotate(-7deg);
-    transition: transform var(--dur-3) var(--ease-spring);
-  }
-  .sun:hover .sun__icon { transform: rotate(4deg) scale(1.06); }
-  .sun__landmark { width: 56%; aspect-ratio: 1; transition: transform var(--dur-3) var(--ease-spring); }
-  .sun:hover .sun__landmark { transform: translateY(-3px) scale(1.05); }
-
-  .hero__title { display: flex; flex-direction: column; align-items: center; gap: 18px; margin-top: clamp(40px, 5vw, 56px); }
-  .hero__name { font-size: 17px; color: color-mix(in oklab, var(--p) 70%, var(--paper-ink)); }
-  .hero__headline {
-    max-width: 16ch;
-    font-size: clamp(40px, 4vw + 20px, 72px);
-    font-weight: 300;
-    line-height: 1.04;
-    letter-spacing: -0.025em;
-    text-wrap: balance;
-  }
-  .hero :global(.hero__rule) { margin-top: 34px; color: color-mix(in oklab, var(--p) 60%, var(--ribbon)); }
-  .hero__blurb {
-    max-width: 32ch;
-    margin-top: 28px;
-    font-size: clamp(19px, 1rem + 0.6vw, 24px);
-    font-style: italic;
-    line-height: 1.5;
-    color: var(--paper-ink-2);
-    text-wrap: balance;
-  }
-  .hero__meta {
-    display: flex;
-    flex-wrap: wrap;
     justify-content: center;
-    align-items: baseline;
-    gap: 4px 10px;
-    margin-top: 22px;
-    font-family: var(--font-ui);
-    font-size: 13px;
-    color: var(--paper-ink-2);
+    margin-top: clamp(48px, 6vw, 80px);
+    background: var(--p);
+    animation: letter-fade 1.1s 0.3s var(--ease-out) both;
   }
-  .hero__place { display: inline-flex; align-items: baseline; gap: 6px; color: inherit; transition: color 0.3s; }
-  .hero__place svg { color: var(--p); translate: 0 1px; }
-  .hero__place:hover { color: var(--paper-blue); }
-  .hero__actions { margin-top: 32px; }
-  .hero__actions :global(.actions) { justify-content: center; }
-
-  /* Entrance: a gentle rise, held back a beat while the island's wipe clears. */
-  .rise { animation: rise 900ms var(--ease-out) both; animation-delay: calc(var(--i, 3) * 80ms + var(--wipe-delay, 60ms)); }
-  :global(html.is-wiping) .rise { --wipe-delay: 520ms; }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-  /* The disc is where the wipe lands, so it only pops in when there's no wipe. */
-  :global(html:not(.is-wiping)) .sun { animation: sun-in 900ms var(--ease-spring) 120ms both; }
-  @keyframes sun-in { from { opacity: 0; transform: scale(0.82); } }
+  /* The phones stand in the band, and it cuts them off at the bottom. */
+  .band--phones {
+    align-items: flex-start;
+    gap: clamp(20px, 5vw, 64px);
+    height: clamp(300px, 50vw, 640px);
+    padding-top: clamp(32px, 6vw, 80px);
+    overflow: hidden;
+  }
+  .band--phones img {
+    flex: none;
+    width: min(320px, 38%);
+    border-radius: clamp(20px, 3.4vw, 44px);
+    box-shadow: 0 0 0 1px rgba(253, 253, 254, 0.35);
+    transition: transform 0.7s var(--ease-spring);
+  }
+  .band--phones img:nth-child(2) { margin-top: clamp(28px, 5vw, 64px); }
+  .band--phones:hover img:nth-child(1) { transform: translateY(-10px); }
+  .band--phones:hover img:nth-child(2) { transform: translateY(-22px); }
+  .band--site { padding: clamp(28px, 6vw, 80px) var(--side); }
+  .band--site :global(.browser) { width: min(100%, 1000px); }
+  .band--icon { align-items: center; height: clamp(220px, 30vw, 380px); }
+  .band--icon img { width: clamp(112px, 13vw, 168px); height: auto; border-radius: 23%; transition: transform 0.7s var(--ease-spring); }
+  .band--icon:hover img { transform: rotate(-5deg) scale(1.05); }
   @media (prefers-reduced-motion: reduce) {
-    .rise, .sun, .sun__ripple { animation: none !important; }
+    .band { animation: none; }
   }
 </style>

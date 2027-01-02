@@ -4,9 +4,9 @@
 // real world at build time, so it can't drift from what the island
 // actually does. The workshop on the island opens this page.
 import { Code } from 'astro:components';
-import Reading from '../layouts/Reading.astro';
+import Letter from '../layouts/Letter.astro';
 import Prose from '../components/blog/Prose.astro';
-import Ornament from '../components/letter/Ornament.astro';
+import Title from '../components/letter/Title.astro';
 import { loadWorld } from '../world/load';
 import { checkWorld } from '../world/schema';
 import contract from '../renderers/types.ts?raw';
@@ -48,24 +48,32 @@ const views = [
   { id: 'list', name: 'List', note: 'plain HTML, no JavaScript' },
 ];
 ---
-<Reading
+<Letter
   title="How this site works · Ambrose Vannier"
   description="The island is one world described as data, drawn four ways: a 3D island, a pixel map, a text adventure and a list. And how it was built."
 >
-  <header class="col-head">
-    <p class="col-kicker sc">Colophon</p>
-    <h1 class="col-title">How this site works</h1>
-    <Ornament />
-    <p class="col-lede">The island is one world described as data, and four different renderers draw it.</p>
-    <p class="col-jump"><a class="ink ink--quiet" href="#workshop">Skip to how it was built</a></p>
-  </header>
+  <main id="main" class="letter-page">
+  <Title text="How this site works" />
+  <div class="part part--near">
+    <p class="part__label">Colophon</p>
+    <div class="part__body">
+      <p class="letter-lede">The island is one world described as data, and four different renderers draw it.</p>
+      <p class="letter-more"><a class="ink" href="#workshop">Skip to how it was built</a></p>
+    </div>
+  </div>
 
-  <ul class="col-views" role="list">
+  <div class="part">
+  <h2 class="part__label">Four views</h2>
+  <ul class="part__body letter-list" role="list">
     {views.map((v) => (
-      <li><a href={`/island?view=${v.id}`}><span class="col-views__name">{v.name}</span><span class="col-views__note">{v.note}</span></a></li>
+      <li><a class="letter-row" href={`/island?view=${v.id}`}><span class="letter-row__title">{v.name}</span><span class="col-note">{v.note}</span></a></li>
     ))}
   </ul>
+  </div>
 
+  <div class="part part--bare">
+  <div class="part__label" aria-hidden="true"></div>
+  <div class="part__body">
   <Prose>
     <h2>The world is data</h2>
     <p>
@@ -197,47 +205,23 @@ const views = [
     <p>
       <a href="https://astro.build">Astro</a> for the pages, <a href="https://threejs.org">three.js</a> for the island, the
       Canvas 2D API for the pixel map, <a href="https://zod.dev">zod</a> for the world's schema and
-      {' '}<a href="https://vitest.dev">Vitest</a> for the tests. The contact form posts to a small Cloudflare Worker. It's set in
-      Bricolage Grotesque and Newsreader, with Spectral and Mrs Saint Delafield for the home page's letter, and hosted on Vercel. The blog is plain Markdown. The rest of the site has no
+      {' '}<a href="https://vitest.dev">Vitest</a> for the tests. The contact form posts to a small Cloudflare Worker. The
+      pages are set in Fullstop, a typeface made for this site from <a href="https://github.com/CatharsisFonts/Ysabeau">Ysabeau</a>,
+      with a big round full stop, and my name is signed in Mrs Saint Delafield. The island keeps Bricolage Grotesque and
+      Newsreader. It's all hosted on Vercel. The blog is plain Markdown. The rest of the site has no
       framework on the client: the island, the map and the text adventure are TypeScript talking to the DOM.
     </p>
   </Prose>
-</Reading>
+  </div>
+  </div>
+  </main>
+</Letter>
 
 <style>
-  .col-head { display: grid; justify-items: center; gap: 18px; margin-block-end: clamp(40px, 6vw, 56px); text-align: center; }
-  .col-kicker { font-size: 15px; color: var(--ribbon); }
-  .col-title {
-    font-family: var(--font-letter);
-    font-size: clamp(2.6rem, 1.9rem + 3vw, 3.9rem);
-    font-weight: 300;
-    line-height: 1.05;
-    letter-spacing: -0.01em;
-  }
-  .col-lede { font-style: italic; font-size: 20px; line-height: 1.55; color: var(--paper-ink-2); max-width: 28rem; }
-
-  .col-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-6); margin: 0 0 var(--space-7); padding: 0; list-style: none; }
-  .col-views a {
-    display: grid;
-    gap: 2px;
-    min-height: 44px;
-    padding: 14px 0 12px;
-    border-bottom: 1px solid var(--paper-line);
-    color: var(--paper-ink);
-    text-decoration: none;
-    transition: color 0.3s;
-  }
-  .col-views a:hover { color: var(--paper-blue); }
-  .col-views__name { font-family: var(--font-letter); font-weight: 400; font-size: 22px; }
-  .col-views__note { font-style: italic; font-size: 16px; color: var(--paper-ink-2); }
-
-  .col-error {
-    white-space: pre-wrap;
-    color: color-mix(in srgb, #c2361c 80%, var(--ink)) !important;
-  }
-  .col-jump { font-size: 17px; }
-  .col-jump a { display: inline-block; padding-block: 8px; }
-
+  .col-note { flex: none; font-size: 17px; color: var(--paper-ink-2); }
+  @media (max-width: 560px) { .letter-row { flex-wrap: wrap; gap: 2px 24px; } }
+  .col-error { white-space: pre-wrap; color: var(--oops) !important; }
   .col-details { margin-block: var(--space-5); }
-  .col-details summary { cursor: pointer; font-family: var(--font-letter); font-style: italic; font-size: 18px; color: var(--link); padding-block: 10px; }
+  .col-details summary { cursor: pointer; padding-block: 10px; color: var(--muted); }
+  .col-details summary:hover { color: var(--stop); }
 </style>

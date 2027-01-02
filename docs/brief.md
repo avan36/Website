@@ -57,9 +57,9 @@ These are the four beliefs from the About page (`cares` in the pack). They make 
 
 The colors and fonts are in `style` in the pack, read straight from `src/styles/tokens.css`.
 
-- **Warm neutrals, never pure white or black.** "Sun on sand": cream backgrounds (`#fbf6ec`) and warm ink (`#1d1a16`), with a warm dark mode that follows the device.
-- **Every project has its own color**, used everywhere it appears: on its building, its page, its links and its dot on the timeline. The accent for everything else is a burnt orange (`#d9461f`).
-- **Two typefaces.** Bricolage Grotesque for headings and interface, Newsreader for reading.
+- **Two rooms, two palettes, never pure white or black.** The island is "Sun on sand": cream backgrounds (`#fbf6ec`) and warm ink (`#1d1a16`), with a warm dark mode that follows the device. The letter (every other page) is near-white (`#f8f8f9`), near-black ink (`#16171d`) and one blue (`#2b43f0`), and always light.
+- **Every project has its own color**, used everywhere it appears: on its building, its page, its links and its dot on the timeline. On the island the accent for everything else is a burnt orange (`#d9461f`). In the letter it's the blue, and there's very little of it: the full stop, and whatever you point at.
+- **Its own typeface.** The letter is set in Fullstop, made for this site from Ysabeau: light, humanist letters with one big round dot for every full stop. The island has Bricolage Grotesque for headings and interface, Newsreader for reading.
 - **Soft and rounded.** Rounded corners, soft warm shadows, springy but quick motion.
 - **Readable.** Text meets contrast guidelines (the faintest text is 5.2:1 on the background).
 
@@ -79,11 +79,13 @@ Patterns from this site that are worth carrying into anything new:
 
 Things that worked here and could be borrowed, remixed or taken further:
 
-- **A calm front door.** The home page is a letter: warm paper, Spectral, a bookmark ribbon in the newest post, the writing and the projects, and a signature. No header. The island is one link away at the foot, at `/island`.
-- **One letter, everywhere.** Every page but the island shares the home page's look (writing, projects, about, contact, the adventure, the blueprint, the colophon and the 404): paper, Spectral, a letterhead instead of a menu. Posts end signed.
+- **A calm front door.** The home page is a letter: one large line, "Hi, I'm Ambrose.", ending in a blue full stop, then the writing, the projects and a signature. No header. The island is one link away at the foot, at `/island`.
+- **One letter, everywhere.** Every page but the island shares the home page's look (writing, projects, about, contact, the adventure, the blueprint, the colophon and the 404): a large light title that ends in a full stop, grey labels on the left, the words on the right, hairlines between. Posts end signed.
+- **A full stop in color.** It's the site's one mark. It's blue, and on a project's page it's the project's own color, like the band under it. Point at a row, a name or a step and it gets one of its own.
+- **My name as an entry in Etymon.** On the about page each older form of my name is set larger than the one before, until it's the name I answer to.
 - **A signature that writes itself.** Traced from the font into a pen path, so it's written stroke by stroke, in order, when you reach it. Tap it to watch again.
 - **Words you can tap.** In the line about me, software retypes itself, developer gets braces, product bursts into every project's color, manager alphabetizes itself, tools tighten, apps get a badge, care floats a heart.
-- **Something in every corner.** An ink ring where you press, rows that drift in, links that wave, an envelope over "here", a boat on "The island", a ribbon that sways, letters that give like keys, "." to call the full stop, a bookmark that grows as you read, a sun that leans toward you.
+- **Something in every corner.** An ink ring where you press, rows that drift in, links that wave, an envelope over "here", a boat on "The island", letters that give like keys, "." to call the full stop, phones that lift in their band.
 - **The full stop arrives.** In "Hi, I'm Ambrose." the full stop comes in by itself, with real physics, like a tiny beach ball off the real shapes of the letters, a different way each visit. There are ten: onto the b, skipping along the tops, leaping from the i, headed along by the letters, swinging in on a thread, off the b like a backboard, off the A like a trampoline, tossed in from the left, stuck until two letters shrug, or juggled by the e. Press it to see the next.
 - **A portfolio you can walk.** Every project is a building: the journal is a cabin, the taste app a taproom, the etymology site an old library, the privacy research a lighthouse, the classroom app a schoolhouse, the packaging scanner a recycling depot, the tree of life an ancient tree (`landmark` in the pack).
 - **Hidden lost words.** Eight words English dropped, from Etymon's museum, tucked into the scenery where they belong. Find them all and night falls.

@@ -1,75 +1,41 @@
 ---
-// Contact, as a letter: write to me on ruled paper, or leave a line in the
-// bottle for the next visitor. The island's own bottle sends people here, and
-// its wipe lands on the bottle at the top.
+// Contact, as a letter: write to me on ruled lines, or leave one in the bottle
+// for the next visitor. The island's own bottle sends people here, and its wipe
+// lands on the full stop in the title.
 import Letter from '../layouts/Letter.astro';
 import EntranceReveal from '../components/work/EntranceReveal.astro';
-import Bottle from '../components/contact/Bottle.astro';
 import ContactForm from '../components/contact/ContactForm.astro';
 import Guestbook from '../components/contact/Guestbook.astro';
-import Ornament from '../components/letter/Ornament.astro';
+import Title from '../components/letter/Title.astro';
 import { person } from '../data/projects';
 ---
 <Letter title="Contact · Ambrose Vannier" description="Say hello to Ambrose Vannier, a software developer and product manager who builds apps people love and tools that keep the web honest.">
   <EntranceReveal slug="contact" />
 
-  <main id="main" class="contact">
-    <header class="contact__head">
-      <div class="rise" style="--i:0"><Bottle /></div>
-      <h1 class="contact__title rise" style="--i:1">Drop me a line.</h1>
-      <Ornament class="contact__rule rise" />
-      <p class="contact__lede rise" style="--i:2">
-        I'm always glad to talk about software, privacy, or a project you have in mind. Messages land straight in my inbox.
-      </p>
-      <p class="contact__elsewhere rise" style="--i:3">
-        Or find me on <a class="ink" href={person.github} rel="noopener">GitHub</a>, <a class="ink" href={person.linkedin} rel="noopener">LinkedIn</a>{' '}or <a class="ink" href={person.substack} rel="noopener">Substack</a>.
-      </p>
-    </header>
+  <main id="main" class="letter-page">
+    <Title text="Drop me a line." />
 
-    <div class="contact__form rise" style="--i:4">
-      <ContactForm />
+    <div class="part part--near part--bare">
+      <div class="part__label" aria-hidden="true"></div>
+      <div class="part__body">
+        <p class="letter-lede">I’m always glad to talk about software, privacy, or a project you have in mind. Messages land straight in my inbox.</p>
+        <p class="elsewhere">Or find me on <a class="ink" href={person.github} rel="noopener">GitHub</a>, <a class="ink" href={person.linkedin} rel="noopener">LinkedIn</a>{' '}or <a class="ink" href={person.substack} rel="noopener">Substack</a>.</p>
+      </div>
     </div>
 
-    <Ornament class="contact__rule contact__rule--mid" />
-
-    <div class="contact__guestbook">
-      <Guestbook />
+    <div class="part part--bare write">
+      <div class="part__label" aria-hidden="true"></div>
+      <div class="part__body"><ContactForm /></div>
     </div>
+
+    <section class="part" aria-labelledby="gb-title">
+      <h2 class="part__label" id="gb-title">The guestbook in a bottle</h2>
+      <div class="part__body"><Guestbook /></div>
+    </section>
   </main>
 </Letter>
 
 <style>
-  .contact {
-    width: min(100% - 2 * var(--gutter), 37.5rem);
-    margin-inline: auto;
-    padding-top: clamp(48px, 8vw, 96px);
-  }
-  .contact__head { display: grid; justify-items: center; gap: 18px; text-align: center; }
-  .contact__head :global(.bottle) { width: 96px; margin-bottom: 6px; }
-  .contact__title {
-    font-family: var(--font-letter);
-    font-size: clamp(2.6rem, 1.9rem + 3vw, 3.9rem);
-    font-weight: 300;
-    line-height: 1.05;
-    letter-spacing: -0.01em;
-  }
-  .contact__head :global(.contact__rule) { margin: 4px 0; animation: letter-rule 1s 0.3s var(--ease-out) both; }
-  .contact__lede {
-    max-width: 30rem;
-    font-style: italic;
-    font-size: 20px;
-    line-height: 1.55;
-    color: var(--paper-ink-2);
-    text-wrap: pretty;
-  }
-  .contact__elsewhere { font-size: 18px; color: var(--paper-ink-2); }
-  .contact__form { margin-top: clamp(48px, 7vw, 72px); }
-  .contact :global(.contact__rule--mid) { margin: clamp(64px, 9vw, 96px) auto clamp(40px, 6vw, 56px); }
-
-  .rise { animation: rise 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms + var(--wipe-delay, 60ms)); }
-  :global(html.is-wiping) .rise { --wipe-delay: 520ms; }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-  @media (prefers-reduced-motion: reduce) {
-    .rise, .contact__head :global(.contact__rule) { animation: none; }
-  }
+  .elsewhere { margin-top: 18px; color: var(--paper-ink-2); }
+  .write { margin-top: clamp(56px, 7vw, 92px); }
 </style>

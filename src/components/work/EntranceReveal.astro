@@ -5,8 +5,9 @@
 //   sessionStorage['island:wipe'] = JSON.stringify({ slug, color })
 // If the slug matches this page we start under a full-screen sheet of that
 // color and shrink it away as a circle, into the element marked
-// [data-wipe-target] (the hero's accent disc) when there is one. No key, no
-// overlay, no flash.
+// [data-wipe-target] (the title's full stop) when there is one. `html.wiped`
+// then says the full stop is already in its place, so it doesn't drop in too.
+// No key, no overlay, no flash.
 //
 // Place this as the FIRST child of <Base>'s default slot: it's a parser-
 // blocking inline script, so the sheet exists before anything after it paints.
@@ -36,7 +37,7 @@ const { slug } = Astro.props;
     o.style.background = 'var(--accent)';
     if (typeof data.color === 'string' && data.color.length < 80) o.style.background = data.color;
     document.body.appendChild(o);
-    root.classList.add('is-wiping');
+    root.classList.add('is-wiping', 'wiped');
 
     var finished = false;
     function done() {

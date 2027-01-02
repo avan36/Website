@@ -1,154 +1,242 @@
-/* The letter: the look the home page, the writing and the project pages share.
-   Warm paper, Spectral, a blue for links and the signature, an oxblood ribbon.
+/* The letter: the look every page but the island shares. A near-white page,
+   near-black ink, one typeface (Fullstop, in src/fonts) and one full stop in
+   color at the end of each page's title. Small grey labels stand on the left
+   and the page itself runs down the right, so there is mostly room.
    Under body.letter the shared tokens are remapped, so every component on a
-   letter page (toys, screenshots, the ticket) takes the paper and the type. */
+   letter page (the toys, the blueprint, the posts) takes the page and the type. */
+
+@font-face { font-family: Fullstop; font-weight: 300; font-style: normal; font-display: swap; src: url('../fonts/fullstop-300.woff2') format('woff2'); }
+@font-face { font-family: Fullstop; font-weight: 400; font-style: normal; font-display: swap; src: url('../fonts/fullstop-400.woff2') format('woff2'); }
+@font-face { font-family: Fullstop; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/fullstop-400i.woff2') format('woff2'); }
+@font-face { font-family: Fullstop; font-weight: 600; font-style: normal; font-display: swap; src: url('../fonts/fullstop-600.woff2') format('woff2'); }
 
 body.letter {
   --bg: var(--paper);
-  --bg-raised: #fbf8f2;
-  --bg-sunken: #eee7da;
+  --bg-raised: #fdfdfe;
+  --bg-sunken: #eeeef1;
   --ink: var(--paper-ink);
-  --ink-2: #4d463e;
+  --ink-2: #3f414b;
   --ink-3: var(--paper-ink-2);
   --line: var(--paper-line);
-  --line-strong: rgba(43, 39, 34, 0.2);
-  --accent: var(--paper-blue);
+  --line-strong: rgba(22, 23, 29, 0.24);
+  --accent: var(--stop);
   --accent-ink: var(--paper);
+  --shadow-1: 0 1px 2px rgba(22, 23, 29, 0.08);
+  --shadow-2: 0 2px 6px rgba(22, 23, 29, 0.06), 0 12px 32px rgba(22, 23, 29, 0.1);
+  --shadow-3: 0 6px 16px rgba(22, 23, 29, 0.08), 0 30px 70px rgba(22, 23, 29, 0.16);
   --font-display: var(--font-letter);
   --font-read: var(--font-letter);
-  /* Small labels (the foot, dates, buttons in the toys) use the system's own
-     sans, so letter pages don't download the island's 128 KB typeface. */
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* What the blog's prose reads for links, small meta text and rules. */
-  --link: var(--paper-blue);
+  --font-ui: var(--font-letter);
+  /* What the blog's prose reads for links, small text and rules. */
+  --link: var(--paper-ink);
   --muted: var(--paper-ink-2);
   --rule: var(--paper-line);
+  /* The space either side of the page. */
+  --side: clamp(24px, 6.25vw, 80px);
 
   overflow-x: clip;
   background: var(--paper);
   color: var(--paper-ink);
   font-family: var(--font-letter);
-  font-weight: 300;
-  /* Only 300 to 500 are loaded: never fake a bold. */
+  font-size: 21px;
+  line-height: 1.5;
+  /* Only 300, 400 and 600 exist: never fake a weight. */
   font-synthesis-weight: none;
 }
-body.letter :is(h1, h2, h3, h4) { letter-spacing: -0.01em; }
+body.letter :is(h1, h2, h3, h4) { font-weight: 400; letter-spacing: normal; }
+:where(body.letter) a { text-decoration: none; }
+body.letter :is(a, button, summary):focus-visible { outline: 2px solid var(--stop); outline-offset: 4px; border-radius: 3px; }
+body.letter ::selection { background: color-mix(in srgb, var(--stop) 18%, transparent); }
 
-body.letter a { text-decoration: none; }
-body.letter a:focus-visible,
-body.letter button:focus-visible { outline: 1px solid var(--paper-blue); outline-offset: 5px; border-radius: 2px; }
+/* ---------- The page ---------- */
+.letter-head, .letter-page, .letter-foot { width: min(100% - 2 * var(--side), 1120px); margin-inline: auto; }
 
-/* Small capitals, with old-style figures. */
-.sc { font-family: var(--font-letter-sc); font-weight: 400; letter-spacing: 0.06em; font-feature-settings: 'onum'; }
-.letter-muted { font-style: italic; color: var(--paper-ink-2); }
+/* The name at the top of every page but the home page: a letterhead, not a menu. */
+.letter-head { padding-top: clamp(24px, 3.4vw, 44px); font-size: 19px; }
+.letter-head a { display: inline-block; padding-block: 8px; transition: color 0.2s; }
+.letter-head a:hover { color: var(--stop); }
 
-/* A link is underlined by a hairline that fills in on hover. --c colors it:
-   a project's line is its own color. */
+/* A page's title, which ends in its full stop (Title.astro). */
+.letter-title {
+  margin: clamp(64px, 9vw, 116px) 0 0 -0.05em;
+  font-size: clamp(44px, 8.2vw, 105px);
+  line-height: 1.02;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+body.letter .letter-title { font-weight: 300; letter-spacing: -0.02em; }
+.letter-title .nowrap { white-space: nowrap; }
+.letter-title__stop { display: inline-block; color: var(--c, var(--stop)); transform-origin: 50% 86%; }
+/* Exactly where its dot is: 0.081em in, just under the line, 0.148em across.
+   The island's wipe closes onto this. */
+.letter-title__at { display: inline-block; width: 0.148em; height: 0.148em; margin-right: -0.148em; vertical-align: -0.007em; transform: translateX(0.081em); }
+
+/* One part of a page: a quiet label on the left, the thing itself on the right,
+   hanging from the same line all the way down. On a phone the label goes on top. */
+.part { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px 0; margin-top: clamp(88px, 11vw, 144px); }
+.part--bare { gap: 0; }
+.part--near { margin-top: clamp(28px, 4vw, 52px); }
+.part__label { flex: 999 1 200px; margin: 0; padding-right: 24px; font-size: 21px; line-height: 1.5; color: var(--paper-ink-2); }
+.part__body { flex: 1 0 max(56.7%, min(100%, 440px)); min-width: 0; }
+
+.letter-lede { font-size: clamp(24px, 2.35vw, 30px); line-height: 1.38; text-wrap: pretty; }
+.letter-more { margin-top: 22px; }
+
+/* Something that runs from one edge of the window to the other. */
+.bleed { margin-inline: calc(50% - 50vw); }
+
+/* ---------- Links ---------- */
+/* A link in a sentence has a fine line under it, which darkens when you point at it. */
 .ink {
-  --c: var(--paper-blue);
-  white-space: nowrap;
-  background: linear-gradient(var(--c), var(--c)) 0 92% / 100% 1px no-repeat;
-  transition: background-size 0.5s var(--ease-out), color 0.3s;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: color 0.2s, text-decoration-color 0.2s;
 }
-.ink:hover {
-  background-size: 100% 40%;
-  background-image: linear-gradient(color-mix(in srgb, var(--c) 14%, transparent), color-mix(in srgb, var(--c) 14%, transparent));
-}
-.ink--quiet { color: var(--paper-ink-2); }
-
-/* The heading over a list, as in "Lately I've been writing". */
-.letter-label {
-  margin: 0 0 18px;
-  font-family: var(--font-letter);
-  font-size: 22px;
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: 0;
-  color: var(--paper-ink-2);
-}
+.ink:hover { color: var(--stop); text-decoration-color: currentColor; }
 
 /* A list of titles on hairlines, with dates at the right. */
-.letter-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.letter-list { margin: 0; padding: 0; list-style: none; }
 .letter-row {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 20px;
-  padding: 10px 0;
+  gap: 24px;
+  padding: 15px 0 16px;
   border-bottom: 1px solid var(--paper-line);
-  color: var(--paper-ink);
+  transition: color 0.2s;
 }
-.letter-row__title {
-  display: inline-block;
-  font-size: clamp(21px, 1.1rem + 0.9vw, 27px);
-  font-weight: 400;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  transition: transform 0.5s var(--ease-out), color 0.3s;
-}
-.letter-row__date {
-  flex: 0 0 auto;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--paper-ink-2);
-  transition: color 0.3s;
-}
-.letter-row:hover .letter-row__title { transform: translateX(6px); color: var(--paper-blue); }
-.letter-row:hover .letter-row__date { color: var(--paper-blue); }
+.letter-list > li:first-child > .letter-row { border-top: 1px solid var(--paper-line); }
+.letter-row:hover { color: var(--stop); }
+.letter-row__title { min-width: 0; font-size: 26px; line-height: 1.25; text-wrap: balance; }
+.letter-row__date { flex: none; font-size: 17px; color: var(--paper-ink-2); }
+/* The same on the writing page, where the titles are the page. */
+.letter-row--big { padding: 18px 0 20px; }
+.letter-row--big .letter-row__title { font-size: clamp(30px, 3vw, 38px); font-weight: 300; line-height: 1.15; letter-spacing: -0.01em; }
 
-/* The name at the top of every page but the home page: a letterhead, not a menu. */
-.letter-head {
-  display: flex;
-  justify-content: center;
-  padding: clamp(28px, 5vw, 44px) 20px 0;
+/* Point at a row and it gets a full stop of its own, in the margin. */
+.letter-row::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--stop);
+  opacity: 0;
+  transform: scale(0.2);
+  transition: opacity 0.2s, transform 0.35s var(--ease-spring);
 }
-.letter-head a { font-size: 15px; color: var(--paper-ink-2); transition: color 0.3s; }
-.letter-head a:hover { color: var(--paper-blue); }
+.letter-row:hover::before { opacity: 1; transform: none; }
+/* Its date turns into how long it takes to read. */
+.letter-row__date { display: inline-grid; justify-items: end; }
+@media (max-width: 480px) {
+  /* On a phone a large title takes the whole line, and its date sits under it. */
+  .letter-row--big { flex-wrap: wrap; gap: 4px 24px; }
+  .letter-row--big .letter-row__title { flex: 1 0 100%; }
+  .letter-row--big .letter-row__date { justify-items: start; }
+}
+.letter-row__date > * { grid-area: 1 / 1; transition: opacity 0.3s, transform 0.4s var(--ease-out); }
+.letter-row__alt { opacity: 0; transform: translateY(5px); white-space: nowrap; }
+.letter-row:hover .letter-row__alt { opacity: 1; transform: none; }
+.letter-row:hover .letter-row__when { opacity: 0; transform: translateY(-5px); }
 
+/* Something I've made, its name set large. Point at it and it gets its full stop. */
+.big { display: block; padding: 18px 0 22px; border-bottom: 1px solid var(--paper-line); }
+.big:first-child { border-top: 1px solid var(--paper-line); }
+.big__name { display: block; width: fit-content; margin-left: -0.04em; font-size: clamp(44px, 5.4vw, 68px); font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; }
+.big__name::after { content: '.'; content: '.' / ''; color: var(--c); opacity: 0; transition: opacity 0.15s; }
+a.big__name:is(:hover, :focus-visible)::after, a.big:is(:hover, :focus-visible) .big__name::after { opacity: 1; }
+.big__blurb { display: block; margin-top: 4px; color: var(--paper-ink-2); text-wrap: pretty; }
+
+/* The signature hangs a little to the left, where the pen starts. */
+.letter-sig { margin: 30px 0 0 -12px; font-size: clamp(84px, 5vw + 62px, 111px); line-height: 1; }
+
+/* ---------- The foot ---------- */
 .letter-foot {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 28px;
-  padding: clamp(96px, 12vw, 140px) 20px 44px;
-  font-family: var(--font-ui);
-  font-size: 13px;
-}
-.letter-foot .ink { color: var(--paper-ink-2); }
-/* A quieter second line for the corners of the site. */
-.letter-foot__more {
-  display: flex;
-  flex-basis: 100%;
-  justify-content: center;
-  gap: 0 22px;
-  margin: 4px 0 0;
-  font-size: 12px;
-}
-.letter-foot__more a { color: color-mix(in srgb, var(--paper-ink-2) 75%, transparent); text-decoration: none; transition: color 0.3s; }
-.letter-foot__more a:hover { color: var(--paper-blue); }
-
-@keyframes letter-fade { from { opacity: 0; transform: translateY(8px); } }
-@keyframes letter-rule { from { opacity: 0; transform: scaleX(0.2); } }
-@media (prefers-reduced-motion: reduce) {
-  .ink, .letter-row__title, .letter-row__date, .letter-head a { transition: none; }
-}
-
-/* The site's kickers ("See it", "In the app"), in the letter's small capitals. */
-body.letter .kicker {
-  font-family: var(--font-letter-sc);
-  font-size: 15px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: none;
-  font-feature-settings: 'onum';
+  gap: 0 28px;
+  margin-top: clamp(96px, 12vw, 150px);
+  padding: 18px 0 36px;
+  border-top: 1px solid var(--paper-line);
+  font-size: 17px;
   color: var(--paper-ink-2);
 }
+.letter-foot a { padding-block: 10px; transition: color 0.2s; }
+.letter-foot a[aria-current] { color: var(--paper-ink); }
+.letter-foot a:hover { color: var(--stop); }
+
+/* ---------- Buttons and forms ---------- */
+body.letter .btn {
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 26px 2px;
+  background: var(--paper-ink);
+  color: var(--paper);
+  font-family: var(--font-letter);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.2;
+  box-shadow: none;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+body.letter .btn:hover { background: var(--stop); transform: none; }
+body.letter .btn:active { transform: scale(0.98); }
+body.letter .btn[disabled] { opacity: 0.6; cursor: progress; }
+body.letter .btn-ghost { background: transparent; color: var(--paper-ink); box-shadow: inset 0 0 0 1px currentColor; }
+body.letter .btn-ghost:hover { background: transparent; color: var(--stop); box-shadow: inset 0 0 0 1px currentColor; }
+
+/* A field is one ruled line to write on, with a small label above it. */
+.field { min-width: 0; }
+.field label { display: block; font-size: 17px; color: var(--paper-ink-2); }
+.field :is(input, textarea) {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 50%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: 22px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field textarea { height: 180px; min-height: 120px; padding: 10px 2px; line-height: 1.5; resize: vertical; }
+.field :is(input, textarea)::placeholder { color: var(--paper-ink-2); opacity: 0.85; }
+.field :is(input, textarea):hover { border-bottom-color: var(--paper-ink); }
+.field :is(input, textarea):focus { outline: none; border-bottom-color: var(--stop); box-shadow: 0 1px 0 var(--stop); }
+.field :is(input, textarea)[aria-invalid='true'] { border-bottom-color: var(--oops); box-shadow: 0 1px 0 var(--oops); }
+.field-note { font-size: 17px; color: var(--paper-ink-2); }
+.field-note.is-error { color: var(--oops); }
+/* Honeypots: invisible to people, tempting to bots. */
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ---------- Small headings on other pages ---------- */
+body.letter .kicker { font-family: var(--font-letter); font-size: 19px; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--paper-ink-2); }
 
 /* ---------- Delight (delight.ts and friends). Still with reduced motion. ---------- */
 
-body.letter ::selection { background: color-mix(in srgb, var(--paper-blue) 18%, transparent); }
+@keyframes letter-fade { from { opacity: 0; transform: translateY(8px); } }
+html:not(.wiped) .letter-title { animation: letter-fade 1.1s var(--ease-out) both; }
+.part--near > .part__body { animation: letter-fade 1.1s 0.15s var(--ease-out) both; }
+/* The full stop drops into its place and bounces, once. If the island's wipe
+   has just closed onto it, it's already there. */
+html:not(.wiped) .letter-title__stop { animation: letter-stop 0.95s 0.25s both; }
+@keyframes letter-stop {
+  0% { transform: translateY(-0.72em); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  12% { opacity: 1; }
+  38% { transform: translateY(0) scale(1.14, 0.86); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  56% { transform: translateY(-0.24em); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  74% { transform: translateY(0) scale(1.07, 0.93); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  86% { transform: translateY(-0.06em); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  100% { transform: none; }
+}
 
 /* A soft ring of ink where you press. */
 .ink-ring {
@@ -156,60 +244,20 @@ body.letter ::selection { background: color-mix(in srgb, var(--paper-blue) 18%, 
   z-index: 50;
   width: 64px;
   height: 64px;
-  border: 1.5px solid var(--paper-blue);
+  border: 1.5px solid var(--stop);
   border-radius: 50%;
   pointer-events: none;
 }
 
 /* Things drift up as you reach them; a list's rows one after another. */
-html.motion .reveal { transition: opacity 0.9s var(--ease-out) var(--rd, 0ms), transform 0.9s var(--ease-out) var(--rd, 0ms); }
+html.motion .reveal { transition: opacity 0.9s var(--ease-out) var(--rd, 0ms), transform 0.9s var(--ease-out) var(--rd, 0ms), color 0.2s; }
 html.motion .reveal:not(.is-in) { opacity: 0; transform: translateY(12px); }
-html.motion .ornament.reveal:not(.is-in) { transform: scaleX(0.3); }
 
 .wave { display: inline-block; white-space: pre; }
 
-/* The ornament: its diamond turns over when you find it. */
-.ornament .ornament__gem { transform-box: fill-box; transform-origin: center; transition: transform 0.7s var(--ease-spring); }
-.ornament .ornament__rule { transform-box: fill-box; transform-origin: center; transition: transform 0.7s var(--ease-out); }
-.ornament:hover .ornament__gem { transform: rotate(90deg) scale(1.3); }
-.ornament:hover .ornament__rule { transform: scaleX(1.25); }
-
-/* A row you point at gets a small ribbon-red dot in the margin. */
-.letter-row { position: relative; }
-.letter-row::before {
-  content: '';
-  position: absolute;
-  left: -18px;
-  top: calc(10px + 0.62em);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ribbon);
-  opacity: 0;
-  transform: translateX(-8px) scale(0.3);
-  transition: opacity 0.35s, transform 0.5s var(--ease-spring);
-}
-.letter-row:hover::before { opacity: 1; transform: none; }
-/* Its date turns into how long it takes to read. */
-.letter-row__date { display: inline-grid; justify-items: end; }
-.letter-row__date > * { grid-area: 1 / 1; transition: opacity 0.35s, transform 0.45s var(--ease-out); }
-.letter-row__alt { opacity: 0; transform: translateY(5px); white-space: nowrap; }
-.letter-row:hover .letter-row__alt { opacity: 1; transform: none; }
-.letter-row:hover .letter-row__when { opacity: 0; transform: translateY(-5px); }
-
-/* Link flourishes. */
-.ink--more { position: relative; }
-.ink--more::after { content: '→'; position: absolute; left: calc(100% + 0.3em); opacity: 0; transform: translateX(-6px); transition: opacity 0.3s, transform 0.5s var(--ease-spring); }
-.ink--more:hover::after { opacity: 1; transform: none; }
-/* "here": an envelope pops up out of it. */
+/* "here": an envelope pops up out of it. "The island": a little boat sails along it. */
 .ink--mail, .ink--island { position: relative; }
-.ink--mail::after, .ink--island::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  background: var(--ribbon);
-  opacity: 0;
-}
+.ink--mail::after, .ink--island::after { content: ''; position: absolute; pointer-events: none; background: var(--stop); opacity: 0; }
 .ink--mail::after {
   left: 50%;
   bottom: 100%;
@@ -221,132 +269,46 @@ html.motion .ornament.reveal:not(.is-in) { transform: scaleX(0.3); }
   transition: opacity 0.3s, transform 0.6s var(--ease-spring);
 }
 .ink--mail:hover::after { opacity: 1; transform: translate(-50%, -4px) rotate(6deg) scale(1); }
-/* "The island": a little boat sails along the line. */
 .ink--island::after {
   left: 0;
-  bottom: 0.3em;
+  bottom: 100%;
   width: 1.3em;
   height: 1.15em;
+  margin-bottom: -0.35em;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M9 0v11H3zM10.5 2.5V11H17zM1 12.5h18l-3 4.5H4z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M9 0v11H3zM10.5 2.5V11H17zM1 12.5h18l-3 4.5H4z'/%3E%3C/svg%3E") center / contain no-repeat;
-  background: var(--sea);
-  transform: translate(-0.4em, 0);
 }
 .ink--island:hover::after { animation: sail 1.8s ease-in-out both; }
 @keyframes sail {
-  0% { opacity: 0; transform: translate(-0.4em, 0) rotate(0); }
+  0% { opacity: 0; transform: translate(-0.6em, 0) rotate(0); }
   15% { opacity: 1; }
-  40% { transform: translate(calc(50% + 1.4em), -1px) rotate(-6deg); }
-  70% { transform: translate(calc(100% + 2.4em), 1px) rotate(5deg); opacity: 1; }
-  100% { opacity: 0; transform: translate(calc(100% + 3.4em), 0) rotate(0); }
+  40% { transform: translate(1.1em, -1px) rotate(-6deg); }
+  70% { transform: translate(2.6em, 1px) rotate(5deg); opacity: 1; }
+  100% { opacity: 0; transform: translate(3.6em, 0) rotate(0); }
 }
 
-/* The letterhead breathes out a little when you point at it. */
-.letter-head a { transition: color 0.3s, letter-spacing 0.6s var(--ease-out); }
-.letter-head a:hover { letter-spacing: 0.1em; }
-.letter-head { animation: letter-fade 1s var(--ease-out) both; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ink-ring { display: none; }
-  .letter-row::before, .letter-row__date > *, .ink--more::after, .ink--mail::after, .ornament *, .letter-head, .letter-head a { transition: none; animation: none; }
-  .ink--island:hover::after { animation: none; }
-}
-
-/* A project's name raises a small sun in its own color. */
-.ink--sun { position: relative; }
+/* A project's name raises a small dot in its own color. */
+.ink--sun { position: relative; white-space: nowrap; }
 .ink--sun::before {
   content: '';
   position: absolute;
   left: 50%;
   bottom: 100%;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
   border-radius: 50%;
   background: var(--c);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent);
   opacity: 0;
   transform: translateY(10px) scale(0.2);
   transition: opacity 0.3s, transform 0.6s var(--ease-spring);
   pointer-events: none;
 }
-.ink--sun:hover::before { opacity: 1; transform: translateY(-2px) scale(1); }
-@media (prefers-reduced-motion: reduce) { .ink--sun::before { transition: none; } }
-
-/* ---------- Forms, written on the letter's paper ---------- */
-/* Fields are ruled lines, labels are quiet italics, and buttons are set in the
-   letter's type. Applies to the contact form, the guestbook and the signup. */
-body.letter .btn {
-  padding: 12px 26px;
-  background: var(--paper-ink);
-  color: var(--paper);
-  font-family: var(--font-letter);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  box-shadow: 0 1px 0 rgba(43, 39, 34, 0.08), 0 10px 24px -14px rgba(43, 39, 34, 0.5);
-}
-body.letter .btn-ghost {
-  background: transparent;
-  color: var(--paper-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper-ink) 30%, transparent);
-}
-body.letter .btn-ghost:hover { box-shadow: inset 0 0 0 1px var(--paper-ink); }
-
-body.letter :is(.cf, .gb) :is(.field, .gb__field) label,
-body.letter .signup .signup__label {
-  font-family: var(--font-letter);
-  font-style: italic;
-  font-size: 17px;
-  font-weight: 400;
-  color: var(--paper-ink-2);
-}
-body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email) {
-  padding: 8px 2px 9px;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 28%, transparent);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--paper-ink);
-  font-family: var(--font-letter);
-  font-size: 20px;
-  transition: border-color 0.3s, box-shadow 0.3s;
-}
-body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email)::placeholder {
-  color: var(--paper-ink-2);
-  font-style: italic;
-  opacity: 0.6;
-}
-body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email):hover {
-  box-shadow: none;
-  border-bottom-color: color-mix(in srgb, var(--paper-ink) 50%, transparent);
-}
-body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email):focus {
-  outline: none;
-  background: transparent;
-  border-bottom-color: var(--paper-blue);
-  box-shadow: 0 1px 0 var(--paper-blue);
-}
-/* The message is written on ruled lines, like the rest of the letter. */
-body.letter .cf .field textarea {
-  --rule: 34px;
-  padding: 0 2px;
-  min-height: calc(var(--rule) * 6);
-  border-bottom: 0;
-  line-height: var(--rule);
-  background: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), color-mix(in srgb, var(--paper-ink) 18%, transparent) calc(var(--rule) - 1px) var(--rule));
-  background-attachment: local;
-}
-body.letter .cf .field textarea:hover, body.letter .cf .field textarea:focus { box-shadow: none; }
-body.letter .cf .field textarea:focus {
-  background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), color-mix(in srgb, var(--paper-blue) 40%, transparent) calc(var(--rule) - 1px) var(--rule));
-}
-body.letter :is(.cf, .gb) :is(.field, .gb__field) :is(input, textarea)[aria-invalid='true'] { border-bottom-color: var(--ribbon); box-shadow: 0 1px 0 var(--ribbon); }
-body.letter :is(.field__err, .gb__status.is-error, .cf__status.is-error) { color: var(--ribbon); }
-body.letter .cf__status.is-error { background: color-mix(in srgb, var(--ribbon) 8%, transparent); box-shadow: none; }
-body.letter :is(.cf__status, .gb__status, .signup__note, .gb__hint) { font-family: var(--font-letter); font-weight: 400; font-size: 16px; }
+.ink--sun:hover::before { opacity: 1; transform: translateY(0) scale(1); }
 
 @media (prefers-reduced-motion: reduce) {
-  body.letter :is(.cf, .gb, .signup) :is(.field input, .field textarea, .gb__field input, .signup__email) { transition: none; }
+  html:not(.wiped) :is(.letter-title, .letter-title__stop), .part--near > .part__body { animation: none; }
+  .ink-ring { display: none; }
+  .ink--island:hover::after { animation: none; }
+  .ink, .ink--sun::before, .ink--mail::after, .letter-row, .letter-row::before, .letter-row__date > *, .big__name::after, .letter-head a, .letter-foot a { transition: none; }
 }

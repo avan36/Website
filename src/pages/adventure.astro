@@ -4,7 +4,7 @@
 // chapters with a map of each (which also works without JavaScript or 3D);
 // pressing Drive loads the 3D chapter over the page (src/adventure/play.ts).
 import Letter from '../layouts/Letter.astro';
-import Ornament from '../components/letter/Ornament.astro';
+import Title from '../components/letter/Title.astro';
 import CampusMap from '../components/adventure/CampusMap.astro';
 import { playableChapters } from '../adventure/levels';
 import { landmarks } from '../adventure/wesleyan';
@@ -16,12 +16,12 @@ const first = list[0];
   title="Adventure · Ambrose Vannier"
   description="Chapters from Ambrose Vannier's life, one drive at a time. Race a lap of Wesleyan's campus, past Usdan, Olin and Exley."
 >
-  <main id="main" class="adv">
-    <header class="adv-head">
-      <h1>Adventure</h1>
-      <Ornament class="adv-rule" />
-      <p class="adv-lede">Chapters from my life, one drive at a time. Pick one and take the wheel.</p>
-    </header>
+  <main id="main" class="letter-page">
+    <Title text="Adventure" />
+    <div class="part part--near part--bare">
+      <div class="part__label" aria-hidden="true"></div>
+      <div class="part__body"><p class="letter-lede">Chapters from my life, one drive at a time. Pick one and take the wheel.</p></div>
+    </div>
 
     <ol class="adv-chapters">
       {list.map((c) => (
@@ -30,7 +30,7 @@ const first = list[0];
             {c.id === 'wesleyan' && <CampusMap color={c.color} />}
           </div>
           <div class="adv-chapter__text">
-            <p class="adv-chapter__n sc">Chapter {c.n}</p>
+            <p class="adv-chapter__n">Chapter {c.n}</p>
             <h2>{c.title}</h2>
             <p class="adv-chapter__where">{c.where}</p>
             <p>{c.blurb}</p>
@@ -143,41 +143,25 @@ const first = list[0];
 </script>
 
 <style>
-  .adv { width: min(100% - 2 * var(--gutter), 62rem); margin-inline: auto; padding-top: clamp(64px, 10vw, 120px); }
-  .adv-head { display: grid; justify-items: center; gap: 22px; text-align: center; }
-  .adv-head h1 { font-family: var(--font-letter); font-size: clamp(2.6rem, 1.9rem + 3vw, 3.9rem); font-weight: 300; line-height: 1.05; margin: 0; animation: letter-fade 1s var(--ease-out) both; }
-  .adv-head :global(.adv-rule) { animation: letter-rule 1s 0.3s var(--ease-out) both; }
-  .adv-lede { max-width: 28rem; font-style: italic; font-size: 20px; line-height: 1.55; color: var(--paper-ink-2); }
-  .adv-chapters { list-style: none; padding: 0; margin: clamp(56px, 8vw, 88px) 0 0; display: grid; gap: clamp(56px, 8vw, 88px); }
-  .adv-chapter { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 52px); align-items: center; }
-  /* The map is a plate tipped into the letter. */
-  .adv-chapter__map {
-    border-radius: 3px; overflow: hidden; background: #cfe0b5;
-    box-shadow: 0 1px 0 rgba(43, 39, 34, 0.05), 0 22px 44px -26px rgba(43, 39, 34, 0.55), inset 0 0 0 1px rgba(43, 39, 34, 0.08);
-    transform: rotate(-0.6deg);
-    transition: transform 0.7s var(--ease-spring);
-  }
-  .adv-chapter:hover .adv-chapter__map { transform: rotate(0deg) translateY(-2px); }
-  .adv-chapter__text { display: grid; gap: 10px; font-size: 18px; line-height: 1.6; }
+  .adv-chapters { list-style: none; padding: 0; margin: clamp(80px, 10vw, 128px) 0 0; display: grid; gap: clamp(72px, 9vw, 120px); }
+  .adv-chapter { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+  .adv-chapter__map { overflow: hidden; border-radius: clamp(8px, 1.2vw, 14px); background: #cfe0b5; }
+  .adv-chapter__text { display: grid; gap: 12px; }
   .adv-chapter__text > p { margin: 0; }
-  .adv-chapter__n { font-size: 15px; color: var(--c); }
-  .adv-chapter h2 { font-family: var(--font-letter); font-size: clamp(2rem, 1.6rem + 1.4vw, 2.6rem); font-weight: 300; line-height: 1.1; margin: 0; }
-  .adv-chapter__where { font-style: italic; color: var(--paper-ink-2); margin-top: -4px !important; }
-  .adv-chapter__go { margin-top: 8px !important; }
-  .adv-chapter .adv-drive { background: var(--c); color: #fbf8f1; }
-  .adv-note, .adv-keys { color: var(--paper-ink-2); font-style: italic; font-size: 15px; line-height: 1.5; }
-  .adv-places summary { cursor: pointer; padding-block: 8px; font-style: italic; color: var(--paper-ink-2); }
-  .adv-places summary:hover { color: var(--paper-blue); }
-  .adv-places ul { padding-left: 1.1em; margin: 6px 0 0; display: grid; gap: 6px; font-size: 16px; }
-  .adv-places strong { font-weight: 500; }
-  .adv-back { margin-top: clamp(56px, 8vw, 88px); text-align: center; font-size: 18px; }
+  .adv-chapter__n, .adv-chapter__where { color: var(--paper-ink-2); }
+  .adv-chapter h2 { margin: 0; font-size: clamp(44px, 5.4vw, 68px); line-height: 1.1; }
+  :global(body.letter) .adv-chapter h2 { font-weight: 300; letter-spacing: -0.02em; }
+  .adv-chapter__where { margin-top: -6px !important; }
+  .adv-chapter__go { margin-top: 10px !important; }
+  .adv-chapter .adv-drive { min-height: 52px; padding-inline: 32px; font-size: 21px; }
+  .adv-note, .adv-keys { color: var(--paper-ink-2); font-size: 17px; line-height: 1.45; }
+  .adv-places summary { cursor: pointer; padding-block: 8px; color: var(--paper-ink-2); }
+  .adv-places summary:hover { color: var(--stop); }
+  .adv-places ul { padding-left: 1.1em; margin: 6px 0 0; display: grid; gap: 8px; font-size: 19px; line-height: 1.45; }
+  .adv-places strong { font-weight: 600; }
+  .adv-back { margin-top: clamp(72px, 9vw, 120px); }
   @media (max-width: 760px) {
     .adv-chapter { grid-template-columns: minmax(0, 1fr); }
-    .adv-chapter__map { transform: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .adv-head h1, .adv-head :global(.adv-rule) { animation: none; }
-    .adv-chapter__map { transition: none; }
   }
 
   :global(html.adv-playing), :global(html.adv-playing body) { overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

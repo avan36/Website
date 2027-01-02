@@ -2,26 +2,25 @@
 // Home: a letter. "Hi, I'm Ambrose." and its full stop, which arrives by
 // itself (src/fullstop/), then the writing, what I've made, and a signature
 // that writes itself in. Tap the words of the intro: each does something small
-// (src/components/letter/wordToys.ts). No header: a bookmark ribbon marks the
-// newest post. The island lives at /island, linked from the foot of the page.
+// (src/components/letter/wordToys.ts). No header: the island lives at /island,
+// linked from the foot of the page.
 import Letter from '../layouts/Letter.astro';
-import Ornament from '../components/letter/Ornament.astro';
 import Signature from '../components/letter/Signature.astro';
 import { TOY_WORDS } from '../components/letter/wordToys';
+import { curly } from '../components/letter/type';
 import { getPosts, isoDate, formatDayMonth, postUrl, readingMinutes } from '../components/blog/posts';
 import { intro } from '../data/about';
 import { person, projects } from '../data/projects';
 import { jsonLdText, personNode } from '../data/jsonld';
 
 const posts = (await getPosts()).slice(0, 4);
-const newest = posts[0];
 const current = projects.filter((p) => !p.past);
 const past = projects.filter((p) => p.past);
-const chars = "Hi, I'm Ambrose".split('');
+const chars = curly("Hi, I'm Ambrose").split('');
 // The intro, with its toy words picked out.
 const toyWord = new RegExp(`\\b(${TOY_WORDS.join('|')})\\b`);
 // A toy word keeps the punctuation after it, so a line never starts with a full stop.
-const introParts = intro.split(toyWord).map((text, i) => ({ text, toy: i % 2 === 1, tail: '' }));
+const introParts = curly(intro).split(toyWord).map((text, i) => ({ text, toy: i % 2 === 1, tail: '' }));
 for (let i = 1; i < introParts.length; i += 2) {
   const next = introParts[i + 1];
   const tail = next?.text.match(/^[.,;:!?]+/)?.[0] ?? '';
@@ -45,63 +44,74 @@ for (let i = 1; i < introParts.length; i += 2) {
     }
   </script>
 
-  {newest && (
-    <a class="ribbon" href={postUrl(newest)} aria-label={`Where I left off: ${newest.data.title}`}>
-      <span class="ribbon__label sc" aria-hidden="true">Where I left off</span>
-    </a>
-  )}
+  <main id="main" class="letter-page">
+    <div class="hello" data-fullstop>
+      <h1 aria-label="Hi, I'm Ambrose."><span aria-hidden="true">{chars.map((ch) => <span class="ch" data-ch={ch}>{ch}</span>)}<span data-stop>.</span><span class="mark" data-mark></span></span></h1>
+      <span class="tittle" data-tittle aria-hidden="true"></span>
+      <span class="thread" data-thread aria-hidden="true"></span>
+      <span class="ball" data-ball aria-hidden="true"></span>
+      <button class="again" type="button" data-again aria-label="Bring the full stop in again"></button>
+    </div>
 
-  <main id="main" class="letter__page">
-    <header class="hello">
-      <div class="hello__name" data-fullstop>
-        <h1 aria-label="Hi, I'm Ambrose."><span aria-hidden="true">{chars.map((ch) => <span class="ch" data-ch={ch}>{ch}</span>)}<span data-stop>.</span><span class="mark" data-mark></span></span></h1>
-        <span class="tittle" data-tittle aria-hidden="true"></span>
-        <span class="thread" data-thread aria-hidden="true"></span>
-        <span class="ball" data-ball aria-hidden="true"></span>
-        <button class="again" type="button" data-again aria-label="Bring the full stop in again"></button>
+    <div class="part part--near part--bare">
+      <div class="part__label" aria-hidden="true"></div>
+      <div class="part__body">
+        <p class="letter-lede" data-word-toys data-colors={projects.map((p) => p.hex).join(',')}>{introParts.map((part) => part.toy ? <span class="nowrap"><span class="toy" data-toy={part.text}>{part.text}</span>{part.tail}</span> : part.text)}</p>
       </div>
-      <Ornament class="ornament--first" />
-      <p class="hello__intro" data-word-toys data-colors={projects.map((p) => p.hex).join(',')}>{introParts.map((part) => part.toy ? <span class="nowrap"><span class="toy" data-toy={part.text}>{part.text}</span>{part.tail}</span> : part.text)}</p>
-    </header>
+    </div>
 
-    <section class="writing" aria-labelledby="writing-title">
-      <h2 class="letter-label" id="writing-title">Lately I've been writing</h2>
-      <ul class="letter-list" role="list">
-        {posts.map((post) => (
-          <li>
-            <a class="letter-row post" href={postUrl(post)}>
-              <span class="letter-row__title">{post.data.title}</span>
-              <span class="letter-row__date"><time class="letter-row__when" datetime={isoDate(post.data.date)}>{formatDayMonth(post.data.date)}</time><span class="letter-row__alt" aria-hidden="true">{readingMinutes(post.body)} min read</span></span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p class="writing__all"><a class="ink ink--quiet ink--more" href="/blog">All writing</a></p>
+    <section class="part writing" aria-labelledby="writing-title">
+      <h2 class="part__label" id="writing-title">Lately I’ve been writing</h2>
+      <div class="part__body">
+        <ul class="letter-list" role="list">
+          {posts.map((post) => (
+            <li>
+              <a class="letter-row post" href={postUrl(post)}>
+                <span class="letter-row__title">{curly(post.data.title)}</span>
+                <span class="letter-row__date"><time class="letter-row__when" datetime={isoDate(post.data.date)}>{formatDayMonth(post.data.date)}</time><span class="letter-row__alt" aria-hidden="true">{readingMinutes(post.body)} min read</span></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="letter-more"><a class="ink" href="/blog">All writing</a></p>
+      </div>
     </section>
 
-    <p class="making" id="work">
-      <span class="letter-muted">And making</span>{' '}
-      {current.map((p, i) => (
-        <Fragment><a class="ink ink--sun" href={p.homeHref ?? `/work/${p.slug}`} rel={p.homeHref ? 'noopener' : undefined} style={`--c:${p.hex}`}>{p.name}</a>{i < current.length - 1 ? ', ' : ' '}</Fragment>
-      ))}
-      and <a class="ink ink--sun" href="https://iblinked.app" rel="noopener" style="--c:#ff8a5f">Blink</a>, with <a class="ink" href="https://jeremyzay.com" rel="noopener">Jeremy</a>.
-    </p>
-
-    <section class="past" aria-labelledby="past-title">
-      <h2 class="letter-label" id="past-title">Past projects</h2>
-      <p>
-        {past.map((p, i) => (
-          <Fragment>
-            <a class="ink ink--sun" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < past.length - 2 ? ', ' : i === past.length - 2 ? ' and ' : '.'}
-          </Fragment>
+    <section class="part making" id="work" aria-labelledby="work-title">
+      <h2 class="part__label" id="work-title">And making</h2>
+      <div class="part__body">
+        {current.map((p) => (
+          <a class="big" href={p.homeHref ?? `/work/${p.slug}`} rel={p.homeHref ? 'noopener' : undefined} style={`--c:${p.hex}`}>
+            <span class="big__name">{p.name}</span>
+            <span class="big__blurb">{curly(p.blurb)}</span>
+          </a>
         ))}
-      </p>
+        <div class="big" style="--c:#ff8a5f">
+          <a class="big__name" href="https://iblinked.app" rel="noopener">Blink</a>
+          <span class="big__blurb">With <a class="ink" href="https://jeremyzay.com" rel="noopener">Jeremy</a>.</span>
+        </div>
+      </div>
     </section>
 
-    <div class="closing">
-      <Ornament class="ornament--close" />
-      <p>Write back any time, <a class="ink ink--mail" href="/contact">here</a>.</p>
-      <p class="sig"><Signature /></p>
+    <section class="part" aria-labelledby="past-title">
+      <h2 class="part__label" id="past-title">Past projects</h2>
+      <div class="part__body">
+        <p class="past">
+          {past.map((p, i) => (
+            <Fragment>
+              <a class="ink ink--sun" href={`/work/${p.slug}`} style={`--c:${p.hex}`}>{p.name}</a>{i < past.length - 2 ? ', ' : i === past.length - 2 ? ' and ' : '.'}
+            </Fragment>
+          ))}
+        </p>
+      </div>
+    </section>
+
+    <div class="part part--bare">
+      <div class="part__label" aria-hidden="true"></div>
+      <div class="part__body">
+        <p class="closing">Write back any time, <a class="ink ink--mail" href="/contact">here</a>.</p>
+        <p class="letter-sig"><Signature /></p>
+      </div>
     </div>
   </main>
 
@@ -119,93 +129,36 @@ for (let i = 1; i < introParts.length; i += 2) {
 <style>
   :global(html.fs-wait) [data-stop] { color: transparent; }
 
-  /* ---------- The ribbon: a bookmark in the newest post ---------- */
-  /* It starts a whole screen above the page, so it stays attached when the page
-     is pulled down past its top, and when it swings. */
-  .ribbon {
-    --above: 100vh;
-    --hang: 124px;
-    position: absolute;
-    z-index: 2;
-    top: calc(-1 * var(--above));
-    right: clamp(20px, 9vw, 140px);
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    width: 34px;
-    height: calc(var(--above) + var(--hang));
-    padding-bottom: 28px;
-    background: var(--ribbon);
-    box-shadow: inset -6px 0 0 rgba(43, 39, 34, 0.08);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
-    transform-origin: 50% var(--above);
-    transition: translate 0.6s var(--ease-spring);
-    animation: ribbon-sway 2.8s 0.4s ease-out both;
-  }
-  .ribbon:hover { animation: ribbon-flutter 0.9s ease-in-out; }
-  /* It swings a little when the page opens, as if the book were just set down. */
-  @keyframes ribbon-sway {
-    0% { transform: rotate(0); }
-    18% { transform: rotate(4deg); }
-    40% { transform: rotate(-2.6deg); }
-    62% { transform: rotate(1.4deg); }
-    82% { transform: rotate(-0.5deg); }
-    100% { transform: rotate(0); }
-  }
-  @keyframes ribbon-flutter {
-    0%, 100% { transform: rotate(0); }
-    30% { transform: rotate(-2deg); }
-    65% { transform: rotate(1.5deg); }
-  }
-  /* Printed at the tail end, so it comes out with the ribbon and always fits on it. */
-  .ribbon__label {
-    white-space: nowrap;
-    writing-mode: vertical-rl;
-    font-size: 15px;
-    color: var(--paper);
-    opacity: 0;
-    transition: opacity 0.4s 0.1s;
-  }
-  .ribbon:hover, .ribbon:focus-visible { translate: 0 calc(196px - var(--hang)); }
-  .ribbon:hover .ribbon__label, .ribbon:focus-visible .ribbon__label { opacity: 1; }
-  @media (max-width: 640px) { .ribbon { --hang: 92px; } }
-
-  .letter__page { max-width: 640px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 32px); }
-
   /* ---------- Hello ---------- */
+  /* On a phone the room above shrinks with the letters, so the full stop always
+     has the same height to fall from. */
   .hello {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: clamp(120px, 18vw, 240px) 0 clamp(96px, 12vw, 150px);
-    text-align: center;
-  }
-  .hello__name { position: relative; animation: letter-fade 1.4s var(--ease-out) both; }
-  h1 {
-    font-family: var(--font-letter);
-    font-weight: 300;
-    font-size: clamp(36px, calc(6.4vw + 14px), 80px);
+    position: relative;
+    width: max-content;
+    padding-top: min(40vw, clamp(170px, 19vw, 244px));
+    font-size: clamp(38px, 12.8vw, 164px);
     line-height: 1;
-    letter-spacing: -0.025em;
-    white-space: nowrap;
+    animation: letter-fade 1.4s var(--ease-out) both;
   }
+  h1 { margin-left: -0.1em; font-size: inherit; line-height: 1; white-space: nowrap; }
+  :global(body.letter) h1 { font-weight: 300; letter-spacing: -0.02em; }
   .ch { display: inline-block; white-space: pre; transform-origin: 50% 100%; }
   .mark { display: inline-block; width: 0; height: 0; }
-  [data-stop] { display: inline-block; transform-origin: 50% 100%; }
+  [data-stop] { display: inline-block; color: var(--stop); transform-origin: 0.155em 0.84em; }
   .ball, .tittle, .thread { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
   .ball, .tittle { width: 8px; height: 8px; border-radius: 50%; background: var(--paper-ink); }
-  .ball { will-change: transform; }
+  .ball { background: var(--stop); will-change: transform; }
   .thread {
     width: 1px;
     height: 1600px;
     transform-origin: 50% 100%;
-    background: linear-gradient(to top, rgba(43, 39, 34, 0.55), rgba(43, 39, 34, 0.3) 18%, rgba(43, 39, 34, 0) 70%);
+    background: linear-gradient(to top, rgba(22, 23, 29, 0.55), rgba(22, 23, 29, 0.3) 18%, rgba(22, 23, 29, 0) 70%);
   }
   /* The full stop is a button: press it and it comes in again. */
   .again {
     position: absolute;
-    right: -32px;
-    bottom: -14px;
+    right: calc(0.155em - 22px);
+    bottom: calc(0.16em - 22px);
     width: 44px;
     height: 44px;
     padding: 0;
@@ -213,17 +166,6 @@ for (let i = 1; i < introParts.length; i += 2) {
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
-    transition: background-color 0.3s;
-  }
-  .again:hover { background-color: rgba(47, 61, 107, 0.07); }
-
-  .hello :global(.ornament--first) { margin: 40px 0 34px; animation: letter-rule 1.2s 0.5s var(--ease-out) both; }
-  .hello__intro {
-    max-width: 560px;
-    font-size: clamp(19px, 1rem + 0.6vw, 24px);
-    line-height: 1.65;
-    text-wrap: balance;
-    animation: letter-fade 1.4s 0.2s var(--ease-out) both;
   }
 
   /* ---------- The words you can tap ---------- */
@@ -237,12 +179,12 @@ for (let i = 1; i < introParts.length; i += 2) {
   /* No underline and no hover color: they read as plain words, a surprise for whoever taps one. */
   .toy :global(.toy__ch) { display: inline-block; white-space: pre; }
   .toy :global(.toy__bit) { position: absolute; pointer-events: none; }
-  .toy :global(.toy__caret) { left: 0; top: 12%; width: 1.5px; height: 76%; background: var(--paper-blue); }
-  .toy :global(.toy__brace) { top: -0.06em; font-family: var(--font-mono); font-size: 0.9em; color: var(--paper-blue); }
+  .toy :global(.toy__caret) { left: 0; top: 12%; width: 1.5px; height: 76%; background: var(--stop); }
+  .toy :global(.toy__brace) { top: -0.06em; font-family: var(--font-mono); font-size: 0.9em; color: var(--stop); }
   .toy :global(.toy__brace--l) { right: calc(100% + 3px); }
   .toy :global(.toy__brace--r) { left: calc(100% + 3px); }
   .toy :global(.toy__confetti) { left: 50%; top: 40%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; }
-  .toy :global(.toy__spark) { right: -0.7em; top: -0.5em; font-size: 0.6em; color: var(--ribbon); }
+  .toy :global(.toy__spark) { right: -0.7em; top: -0.5em; font-size: 0.6em; color: var(--stop); }
   .toy :global(.toy__badge) {
     right: -0.75em;
     top: -0.45em;
@@ -250,7 +192,7 @@ for (let i = 1; i < introParts.length; i += 2) {
     height: 1.2em;
     padding: 0 0.3em;
     border-radius: 0.6em;
-    background: var(--ribbon);
+    background: var(--stop);
     color: var(--paper);
     font-family: var(--font-ui);
     font-size: 0.5em;
@@ -258,38 +200,14 @@ for (let i = 1; i < introParts.length; i += 2) {
     line-height: 1.2em;
     text-align: center;
   }
-  .toy :global(.toy__heart) { left: 50%; top: -0.3em; width: 0.7em; height: 0.64em; margin-left: -0.35em; color: var(--ribbon); }
+  .toy :global(.toy__heart) { left: 50%; top: -0.3em; width: 0.7em; height: 0.64em; margin-left: -0.35em; color: var(--stop); }
 
-  /* ---------- Writing ---------- */
-  .writing__all { margin-top: 26px; font-size: 20px; }
-
-  /* ---------- Making ---------- */
-  .making {
-    margin-top: clamp(88px, 10vw, 112px);
-    scroll-margin-top: 30vh;
-    text-align: center;
-    font-size: clamp(20px, 1rem + 0.7vw, 24px);
-    line-height: 1.75;
-    text-wrap: balance;
-  }
-
-  /* ---------- Past projects ---------- */
-  .past { margin-top: clamp(56px, 7vw, 72px); text-align: center; font-size: 19px; line-height: 1.75; text-wrap: balance; }
-
-  /* ---------- Closing ---------- */
-  .closing {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: clamp(80px, 9vw, 104px);
-    text-align: center;
-    font-size: clamp(20px, 1rem + 0.7vw, 24px);
-  }
-  .closing :global(.ornament--close) { margin-bottom: 56px; }
-  .sig { margin-top: 14px; font-size: clamp(68px, 3rem + 3vw, 88px); line-height: 1; }
+  .writing { margin-top: clamp(96px, 13vw, 168px); }
+  .making { scroll-margin-top: 20vh; }
+  .past { font-size: 24px; line-height: 1.55; }
+  .closing { font-size: 24px; }
 
   @media (prefers-reduced-motion: reduce) {
-    .hello__name, .hello__intro, .hello :global(.ornament--first) { animation: none; }
-    .ribbon, .ribbon__label { transition: none; animation: none; }
+    .hello { animation: none; }
   }
 </style>

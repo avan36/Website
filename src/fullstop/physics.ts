@@ -126,7 +126,7 @@ const INERTIA = 2 / 3;
 const LIGHT = 1 / 13;
 const SPRING = 34, SPRING_DAMP = 13;
 /** A little past its place the ball has run off the page on a phone, so nothing may go there. */
-export const ROOM = 62;
+export const ROOM = 42;
 
 /** The velocity across that brings a ball thrown up at `up` from one point down onto another. */
 export function across(from: { x: number; y: number }, up: number, to: { x: number; y: number }): number {

@@ -35,7 +35,7 @@ describe('the ball', () => {
   });
 
   it('bounces off a letter, lower each time, and the letter gives', () => {
-    const run = drop(140);
+    const run = drop(131);
     expect(plain.letters[run.hits[0].letter].ch).toBe('I');
     expect(run.leans.has(run.hits[0].letter)).toBe(true);
     const after = run.frames.filter((f) => f.t > run.hits[0].t);
@@ -45,7 +45,7 @@ describe('the ball', () => {
 
   it('bounces off the side of a letter too', () => {
     const b = plain.letters.findIndex((c) => c.ch === 'b');
-    const run = simulate(plain, { x: 430, y: -52, vx: -500, vy: -60 });
+    const run = simulate(plain, { x: 412, y: -51, vx: -500, vy: -60 });
     expect(run.hits[0].letter).toBe(b);
     const next = run.frames.find((f) => f.t > run.hits[0].t + 0.05)!;
     expect(next.x).toBeGreaterThan(run.hits[0].x);

@@ -76,7 +76,6 @@ test.describe('the home page', () => {
     await expect(page.getByRole('heading', { level: 1, name: "Hi, I'm Ambrose." })).toBeVisible();
     await expect(page.locator('.post').first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'All writing' })).toHaveAttribute('href', '/blog');
-    await expect(page.getByRole('link', { name: /^Where I left off: / })).toBeVisible();
     await expect(page.locator('canvas')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -135,18 +134,30 @@ test.describe('the home page', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the ribbon hangs from above the page, and its label fits on it', async ({ page }) => {
-    await page.goto('/');
-    const ribbon = page.locator('.ribbon'), label = page.locator('.ribbon__label');
-    // Nothing shows above it when the page is pulled down past its top.
-    expect((await ribbon.boundingBox())!.y).toBeLessThan(-400);
-    await ribbon.focus();
-    await expect(label).toHaveCSS('opacity', '1');
-    await expect.poll(async () => (await label.boundingBox())!.y).toBeGreaterThan(8);
-    await expect.poll(async () => {
-      const r = (await ribbon.boundingBox())!, l = (await label.boundingBox())!;
-      return l.x >= r.x && l.x + l.width <= r.x + r.width && l.y + l.height <= r.y + r.height - 13;
-    }).toBe(true);
+  test('every letter page is set in Fullstop, and its title ends in a full stop in color', async ({ page }) => {
+    const ink = async (path: string) => {
+      await page.goto(path);
+      const stop = page.locator('.letter-title__stop');
+      await expect(stop).toHaveText(/^[.?!]$/);
+      expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('300 40px Fullstop'); }), `${path} font`).toBe(true);
+      await expect(page.locator('.letter-title')).toHaveCSS('font-family', /^Fullstop/);
+      // Once it has dropped in, the stop is beside the last word, never on a line of its own.
+      expect(await page.evaluate(() => {
+        for (const el of document.querySelectorAll('.letter-title, .letter-title__stop')) el.getAnimations().forEach((m) => m.finish());
+        const at = document.querySelector('.letter-title__stop')!, word = at.parentElement!.firstChild!, r = document.createRange();
+        r.selectNodeContents(word);
+        return Math.abs(r.getBoundingClientRect().bottom - at.getBoundingClientRect().bottom) < at.getBoundingClientRect().height / 2;
+      }), `${path} stop beside its word`).toBe(true);
+      return stop.evaluate((el) => getComputedStyle(el).color);
+    };
+    const blue = await ink('/about');
+    for (const path of ['/blog', '/contact', '/adventure', '/colophon', '/blueprint']) expect(await ink(path), path).toBe(blue);
+    // A project's page ends in the project's own color, the color of the band under it.
+    for (const slug of ['middle-place', 'etymon', 'quizmate']) {
+      const own = await ink(`/work/${slug}`);
+      expect(own, slug).not.toBe(blue);
+      await expect(page.locator('.band')).toHaveCSS('background-color', own);
+    }
   });
 
   test('every word you can tap in the intro does its thing, and the words stay the same', async ({ page }) => {

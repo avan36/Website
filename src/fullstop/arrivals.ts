@@ -14,7 +14,7 @@ export const arrivalFor = (visit: number): Arrival => ARRIVALS[((visit % ARRIVAL
 interface Recipe {
   /** The numbers that can change, each between two limits. */
   range: [number, number][];
-  /** Numbers that land it, found by trying many (80px Spectral). */
+  /** Numbers that land it, found by trying many (80px Fullstop). */
   known: number[];
   launch: (geo: Geo, p: number[]) => Launch;
   /** How much of its speed a letter may give back: more than 1 only where the letters are playing. */
@@ -32,6 +32,16 @@ const at = (c: Letter, k: number) => c.l + (c.r - c.l) * k;
 /** Which letters it touched, in order, without repeats in a row. */
 export const touched = (run: Run) => run.hits.map((h) => h.letter).filter((l, i, a) => l >= 0 && l !== a[i - 1]);
 const different = (run: Run) => new Set(touched(run)).size;
+/** Where it sat still for a good while on the way, if it did. */
+const paused = (run: Run) => {
+  for (let i = 30; i < run.frames.length; i++) {
+    const a = run.frames[i - 30], b = run.frames[i];
+    if (b.y < -20 && Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return b.x;
+  }
+  return NaN;
+};
+/** Where to land on the letters whose tops are thin: the right stem of the H, and the tall stem of the b. */
+const STEM_H = 0.84, STEM_B = 0.22;
 /** Above the top of the page on every screen. */
 const HIGH = -345;
 
@@ -56,35 +66,35 @@ function tossed(to: { x: number; y: number }, vx: number, vy: number): Launch {
 export const RECIPES: Record<Arrival, Recipe> = {
   // Straight down onto the b, then down the rest of the word like stairs.
   drop: {
-    range: [[380, 420], [-60, 60], [0, 300], [0.5, 0.87], [-6, 12], [1, 2]],
-    known: [399.351, 16.665, 256.458, 0.579, 1.013, 1.733],
+    range: [[360, 392], [-60, 60], [0, 300], [0.5, 0.87], [-6, 12], [1, 2]],
+    known: [365.642, 29.24, 11.741, 0.589, 2.385, 1.825],
     launch: (geo, [x, vx, vy, up, last, back]) => ({ x, y: HIGH, vx, vy, throws: [home(geo, find(geo, 's'), up, last, back)] }),
     good: (geo, run) => run.hits[0].letter === find(geo, 'b') && different(run) >= 3,
   },
   // In at a slant, then along the tops in quick hops, each lower than the last.
   skip: {
-    range: [[0.7, 0.9], [120, 420], [0, 100], [0.55, 0.75], [0.78, 0.88], [0.78, 0.88], [0.78, 0.88], [0.78, 0.88], [0.1, 0.3], [0.7, 0.88], [0.3, 0.7], [0.6, 0.88], [-6, 12], [1, 2]],
-    known: [0.805, 385.62, 20.63, 0.727, 0.875, 0.868, 0.864, 0.824, 0.113, 0.756, 0.564, 0.789, 3.114, 1.493],
+    range: [[0.78, 0.9], [120, 420], [0, 100], [0.55, 0.75], [0.78, 0.88], [0.78, 0.88], [0.78, 0.88], [0.78, 0.88], [0.14, 0.3], [0.7, 0.88], [0.3, 0.7], [0.6, 0.88], [-6, 12], [1, 2]],
+    known: [0.82, 364.133, 13.723, 0.721, 0.848, 0.874, 0.87, 0.821, 0.145, 0.778, 0.57, 0.634, 8.015, 1.708],
     launch: (geo, [k, vx, vy, a, b, c, d, e, kb, f, ko, h, last, back]) => ({
       ...tossed(onTop(geo, at(geo.letters[0], k)), vx, vy),
       throws: chain(geo, [
         { letter: 0, k, give: a }, { letter: find(geo, 'I'), k: 0.5, give: b }, { letter: find(geo, 'm'), k: 0.5, give: c },
-        { letter: find(geo, 'A'), k: 0.48, give: d }, { letter: find(geo, 'b'), k: kb, give: e }, { letter: find(geo, 'o'), k: ko, give: f }, { letter: find(geo, 'e'), k: 0.45, give: h },
+        { letter: find(geo, 'A'), k: 0.5, give: d }, { letter: find(geo, 'b'), k: kb, give: e }, { letter: find(geo, 'o'), k: ko, give: f }, { letter: find(geo, 'e'), k: 0.5, give: h },
       ], last, back),
     }),
     good: (geo, run) => run.hits[0].letter === 0 && different(run) >= 6,
   },
   // The dot of the i crouches and leaps off. A new one grows back.
   tittle: {
-    range: [[560, 780], [0.7, 0.88], [0.7, 0.88], [0.1, 0.3], [0.7, 0.88], [0.3, 0.7], [0.6, 0.88], [-6, 12], [1, 2]],
-    known: [692.24, 0.806, 0.833, 0.195, 0.7, 0.471, 0.628, 6.469, 1.411],
+    range: [[560, 780], [0.7, 0.88], [0.7, 0.88], [0.14, 0.3], [0.7, 0.88], [0.3, 0.7], [0.6, 0.88], [-6, 12], [1, 2]],
+    known: [765.109, 0.73, 0.782, 0.237, 0.859, 0.399, 0.787, 8.736, 1.476],
     launch: (geo, [up, a, b, kb, c, ko, d, last, back]) => {
       const from = geo.tittle!, i = find(geo, 'i'), m = find(geo, 'm');
       return {
         x: from.x, y: from.y, vx: across(from, up, onTop(geo, at(geo.letters[m], 0.5))), vy: -up,
         crouch: { time: 1, size: from.d / (2 * geo.r), letter: i },
         throws: chain(geo, [
-          { letter: m, k: 0.5, give: a }, { letter: find(geo, 'A'), k: 0.48, give: b },
+          { letter: m, k: 0.5, give: a }, { letter: find(geo, 'A'), k: 0.5, give: b },
           { letter: find(geo, 'b'), k: kb, give: c }, { letter: find(geo, 'o'), k: ko, give: d },
         ], last, back),
       };
@@ -94,13 +104,13 @@ export const RECIPES: Record<Arrival, Recipe> = {
   // Every other letter heads it on to the next.
   volley: {
     range: [[0.5, 0.75], [0.8, 1.08], [0.8, 1.08], [0.8, 1.08], [0.8, 1.08], [-6, 12], [0.3, 0.7], [1, 2]],
-    known: [0.625, 1.01, 0.841, 0.832, 0.947, 9.046, 0.391, 1.767],
+    known: [0.543, 0.933, 0.923, 0.947, 1.014, -2.67, 0.478, 1.261],
     launch: (geo, p) => {
       const steps = [
-        { letter: find(geo, 'H'), k: 0.78, give: p[0] }, { letter: find(geo, 'I'), k: 0.5, give: p[1] },
-        { letter: find(geo, 'A'), k: 0.48, give: p[2] }, { letter: find(geo, 'b'), k: 0.2, give: p[3] }, { letter: find(geo, 'o'), k: p[6], give: p[4] },
+        { letter: find(geo, 'H'), k: STEM_H, give: p[0] }, { letter: find(geo, 'I'), k: 0.5, give: p[1] },
+        { letter: find(geo, 'A'), k: 0.5, give: p[2] }, { letter: find(geo, 'b'), k: STEM_B, give: p[3] }, { letter: find(geo, 'o'), k: p[6], give: p[4] },
       ];
-      return { ...tossed(onTop(geo, at(geo.letters[0], 0.78)), 260, 0), throws: chain(geo, steps, p[5], p[7]) };
+      return { ...tossed(onTop(geo, at(geo.letters[0], STEM_H)), 260, 0), throws: chain(geo, steps, p[5], p[7]) };
     },
     give: 1.1,
     good: (_, run) => different(run) >= 5,
@@ -108,7 +118,7 @@ export const RECIPES: Record<Arrival, Recipe> = {
   // In on a thread, which snaps on the upswing.
   pendulum: {
     range: [[250, 420], [0.25, 0.6], [150, 220], [2.1, 3.2], [0.5, 0.87], [-6, 12], [1, 2]],
-    known: [273.352, 0.497, 161.823, 2.944, 0.594, 10.859, 1.532],
+    known: [252.126, 0.266, 155.427, 2.551, 0.87, 3.234, 1.831],
     launch: (geo, [b, snap, L, after, up, last, back]) => ({
       x: -600, y: -98, vx: 0, vy: 0, thread: { L, y: -98 - L, a: -600, b, T: 2, snap, after }, throws: [home(geo, find(geo, 's'), up, last, back)],
     }),
@@ -116,26 +126,26 @@ export const RECIPES: Record<Arrival, Recipe> = {
   },
   // From the right, off the tall stem of the b like a backboard, and back again.
   backboard: {
-    range: [[-54, -44], [-620, -200], [0, 250], [0.5, 0.87], [-6, 12], [1, 2]],
-    known: [-45.027, -494.459, 236.699, 0.827, 11.147, 1.828],
+    range: [[-56, -44], [-620, -200], [0, 250], [0.5, 0.87], [-6, 12], [1, 2]],
+    known: [-53.22, -282.973, 71.348, 0.796, 6.083, 1.418],
     launch: (geo, [y, vx, vy, up, last, back]) => ({
-      ...tossed({ x: at(geo.letters[find(geo, 'b')], 0.3) + geo.r, y }, vx, vy),
+      ...tossed({ x: at(geo.letters[find(geo, 'b')], STEM_B + 0.07) + geo.r, y }, vx, vy),
       throws: [home(geo, find(geo, 'o'), up, last, back)],
     }),
     good: (geo, run) => run.hits[0].letter === find(geo, 'b') && run.frames.some((f) => f.t > run.hits[0].t && f.x > run.hits[0].x + 30) && different(run) >= 2,
   },
   // The A gives way like a trampoline, and up it goes, right off the top.
   trampoline: {
-    range: [[279, 289], [0.8, 1], [-6, 12], [-12, 12], [1, 2]],
-    known: [283.844, 0.85, 7.687, 9.642, 1.269],
+    range: [[266, 276], [0.8, 1], [-6, 12], [-12, 12], [1, 2]],
+    known: [270.209, 0.806, 2.686, 0.997, 1.224],
     launch: (geo, [x, give, last, vx, back]) => ({ x, y: HIGH, vx, vy: 150, throws: chain(geo, [{ letter: find(geo, 'A'), k: 0.5, give }], last, back).map((m) => ({ ...m, sink: 14 })) }),
     give: 1,
     good: (geo, run) => run.hits[0].letter === find(geo, 'A') && run.hits[0].v > 500,
   },
   // A lazy toss from the left that bounds over the whole line.
   lob: {
-    range: [[0.7, 0.9], [120, 330], [0, 200], [0.5, 0.87], [0.5, 0.87], [-160, 10], [0.5, 0.87], [-6, 12], [1, 2]],
-    known: [0.702, 190.776, 161.918, 0.806, 0.749, -131.247, 0.823, 6.485, 1.437],
+    range: [[0.78, 0.9], [120, 330], [0, 200], [0.5, 0.87], [0.5, 0.87], [-160, 10], [0.5, 0.87], [-6, 12], [1, 2]],
+    known: [0.853, 311.218, 24.271, 0.737, 0.846, -132.121, 0.701, 9.365, 1.863],
     launch: (geo, [k, vx, vy, a, b, past, c, last, back]) => ({
       ...tossed(onTop(geo, at(geo.letters[0], k)), vx, vy),
       throws: [...chain(geo, [{ letter: 0, k, give: a }, { letter: find(geo, 'm'), k: 0.5, give: b }], past, 0), home(geo, find(geo, 'o'), c, last, back)],
@@ -144,20 +154,23 @@ export const RECIPES: Record<Arrival, Recipe> = {
   },
   // It gets stuck between two letters. A moment passes. They shrug it out.
   stuck: {
-    range: [[440, 510], [-120, 120], [0, 300], [380, 520], [-6, 12], [1, 2]],
-    known: [483.822, -52.803, 222.541, 456.838, -4.358, 1.624],
+    range: [[425, 492], [-120, 120], [0, 300], [380, 520], [-6, 12], [1, 2]],
+    known: [487.638, -8.829, 282.958, 444.566, 8.487, 1.51],
     launch: (geo, [x, vx, vy, up, last, back]) => {
       const o = find(geo, 'o');
       return { x, y: HIGH, vx, vy, throws: [{ ...home(geo, o, 0, last, back), with: [o + 1], after: { wait: 0.55, up } }] };
     },
-    good: (_, run) => different(run) >= 2 && run.hits.length >= 5,
+    good: (geo, run) => {
+      const o = find(geo, 'o'), x = paused(run);
+      return x > at(geo.letters[o], 0.6) && x < at(geo.letters[o + 1], 0.4) && run.hits.length >= 4;
+    },
   },
   // The e keeps it up: once, twice, three times, each a little lower.
   juggle: {
-    range: [[543, 550], [0.6, 0.8], [0.7, 0.87], [0.6, 0.87], [-6, 12], [-25, 25], [1, 2]],
-    known: [547.065, 0.645, 0.734, 0.609, 6.331, -18.236, 1.602],
+    range: [[508, 518], [0.6, 0.8], [0.7, 0.87], [0.6, 0.87], [-6, 12], [-25, 25], [1, 2]],
+    known: [515.972, 0.623, 0.8, 0.736, -3.022, -18.591, 1.166],
     launch: (geo, [x, a, b, c, last, vx, back]) => {
-      const e = geo.letters.length - 1, k = 0.45;
+      const e = geo.letters.length - 1, k = 0.5;
       return { x, y: HIGH, vx, vy: 100, throws: chain(geo, [{ letter: e, k, give: a }, { letter: e, k, give: b }, { letter: e, k, give: c }], last, back) };
     },
     good: (_, run) => run.hits.filter((h) => h.letter >= 0).length === 3 && run.hits[0].v > 600,

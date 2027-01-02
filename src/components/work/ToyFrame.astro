@@ -1,6 +1,7 @@
 ---
-// The tinted card every project toy sits in: a short intro, the toy, and a
-// small honest note about what's real and what's illustrative.
+// The band of a project's own color, paled, that its toy sits in: a short intro,
+// the toy, and a small honest note about what's real and what's illustrative.
+import { curly } from '../letter/type';
 interface Props {
   id: string;
   label?: string;
@@ -14,53 +15,34 @@ const { id, label = 'Try it', title, lede, note, layout = 'stack' } = Astro.prop
 ---
 <section class:list={['toy', `toy--${layout}`]} aria-labelledby={`${id}-title`}>
   <div class="toy__intro">
-    <p class="toy__label"><span class="toy__spark" aria-hidden="true"></span>{label}</p>
-    <h2 class="toy__title" id={`${id}-title`}>{title}</h2>
-    <p class="toy__lede">{lede}</p>
+    <p class="toy__label">{label}</p>
+    <h2 class="toy__title" id={`${id}-title`}>{curly(title)}</h2>
+    <p class="toy__lede">{curly(lede)}</p>
     <slot name="intro" />
-    <p class="toy__note toy__note--intro">{note}</p>
+    <p class="toy__note toy__note--intro">{curly(note)}</p>
   </div>
   <div class="toy__stage">
     <slot />
   </div>
-  <p class="toy__note toy__note--foot">{note}</p>
+  <p class="toy__note toy__note--foot">{curly(note)}</p>
 </section>
 
 <style>
   .toy {
-    --tint: color-mix(in oklab, var(--p) 9%, var(--bg-raised));
     position: relative;
     display: grid;
     gap: clamp(var(--space-6), 4vw, var(--space-7));
-    padding: clamp(22px, 4.5vw, 64px);
-    border-radius: clamp(22px, 3vw, 36px);
-    background:
-      radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--p) 12%, transparent), transparent 60%),
-      var(--tint);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--p) 16%, transparent);
+    /* The band runs edge to edge; what's in it keeps the page's own margins. */
+    padding: clamp(48px, 7vw, 96px) max(var(--side), calc(50vw - 560px));
+    background: color-mix(in oklab, var(--p) 11%, var(--paper));
     isolation: isolate;
   }
-  /* In dark mode the tint lifts the surface a little; lift the quiet text with
-     it so notes and captions keep AA contrast. */
-  :global(:root[data-theme='dark']) .toy { --ink-3: #9a9286; }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme='light'])) .toy { --ink-3: #9a9286; }
-  }
   .toy__intro { display: grid; gap: var(--space-3); align-content: start; max-width: 34rem; }
-  .toy__label {
-    display: inline-flex; align-items: center; gap: var(--space-2);
-    font-size: var(--step--1); font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase;
-    color: color-mix(in oklab, var(--p) 62%, var(--ink));
-  }
-  .toy__spark {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--p);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--p) 22%, transparent);
-  }
-  .toy__title { font-size: var(--step-3); font-weight: 700; }
-  .toy__lede { color: var(--ink-2); font-size: var(--step-0); max-width: 32rem; }
-  .toy__note { font-size: var(--step--1); color: var(--ink-3); }
-  .toy__note::before { content: 'ⓘ '; font-weight: 600; }
+  .toy__label { color: color-mix(in oklab, var(--p) 45%, var(--ink)); }
+  .toy__title { font-size: clamp(34px, 3.8vw, 52px); line-height: 1.1; }
+  :global(body.letter) .toy__title { font-weight: 300; letter-spacing: -0.015em; }
+  .toy__lede { max-width: 32rem; }
+  .toy__note { font-size: 17px; line-height: 1.45; color: var(--ink-2); }
   .toy__note--intro { display: none; }
   .toy__stage { min-width: 0; }
 

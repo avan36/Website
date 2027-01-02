@@ -34,7 +34,7 @@ Node 22. Chromium is at `/opt/pw-browsers/chromium` in cloud sessions, so don't 
 - **Private stays private.** No journal content goes anywhere in the code, only the word count in `life.ts`. Guestbook notes are added by hand after Ambrose approves them, never automatically.
 - **`public/` is served byte for byte.** That includes the busy beer and QuizMate sites, the terms pages and `app-ads.txt`. The App Store and AdMob depend on those URLs, so don't move, rename or "tidy" them.
 - **Plain fallbacks stay.** No WebGL falls back to the map, reduced motion to the list, and the list works without JavaScript. Every game and toy has to work with a finger, and nothing may scroll sideways at phone width.
-- **Colors and fonts** come from `src/styles/tokens.css`. Use warm neutrals, never pure white or black. Each project has its own color and keeps it everywhere it appears.
+- **Colors and fonts** come from `src/styles/tokens.css`. The island is warm neutrals. The letter pages are a cool near-white, near-black ink, one blue and the site's own typeface, Fullstop (`src/fonts/`, made by `scripts/fullstop/`). Never pure white or black. Each project has its own color and keeps it everywhere it appears.
 
 ## Keeping docs in step
 

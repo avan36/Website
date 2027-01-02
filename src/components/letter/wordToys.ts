@@ -84,7 +84,7 @@ const toys: Record<string, Toy> = {
         { opacity: 0, transform: `translateX(${-side * 6}px) scale(.8)` },
       ], { duration: 1300, easing: EASE }), b);
     }
-    word.animate([{ color: 'var(--paper-blue)' }, { color: 'var(--paper-blue)', offset: 0.75 }, { color: 'inherit' }], { duration: 1300 });
+    word.animate([{ color: 'var(--stop)' }, { color: 'var(--stop)', offset: 0.75 }, { color: 'inherit' }], { duration: 1300 });
   },
 
   // A little burst in the colors of the products themselves.
@@ -92,7 +92,7 @@ const toys: Record<string, Toy> = {
     const n = 14;
     for (let i = 0; i < n; i++) {
       const dot = bit(word, 'toy__confetti');
-      dot.style.background = colors[i % colors.length] ?? 'var(--paper-blue)';
+      dot.style.background = colors[i % colors.length] ?? 'var(--stop)';
       if (i % 3 === 0) dot.style.borderRadius = '1px';
       const a = -Math.PI / 2 + (i / (n - 1) - 0.5) * 2.4 + (Math.random() - 0.5) * 0.3;
       const v = 60 + Math.random() * 50, vx = Math.cos(a) * v, vy = Math.sin(a) * v;

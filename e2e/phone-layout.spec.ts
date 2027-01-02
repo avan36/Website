@@ -89,7 +89,7 @@ for (const width of [320, 375, 390]) {
       const h1 = (await page.locator('h1').boundingBox())!;
       expect(h1.x, 'the heading runs off the left').toBeGreaterThanOrEqual(16);
       expect(h1.x + h1.width, 'the heading runs into the gutter').toBeLessThanOrEqual(width - 16);
-      await expect(page.locator('.ribbon')).toBeInViewport();
+      await expect(page.locator('[data-stop]')).toBeInViewport();
       await expectNoHorizontalScroll(page);
     });
 

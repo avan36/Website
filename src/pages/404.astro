@@ -1,99 +1,62 @@
 ---
+// Lost at sea: a little boat on one line of water, and the ways back.
 import Letter from '../layouts/Letter.astro';
-import Ornament from '../components/letter/Ornament.astro';
+import Title from '../components/letter/Title.astro';
 
-// One wave period, used as a repeating mask so the color can follow the theme.
+// One wave, repeated along the line.
 const wave = `url("data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40" viewBox="0 0 160 40"><path d="M0 20 Q20 6 40 20 T80 20 T120 20 T160 20 V40 H0 Z" fill="#000"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="28" viewBox="0 0 160 28"><path d="M0 14 Q20 2 40 14 T80 14 T120 14 T160 14" fill="none" stroke="#000" stroke-width="1.5"/></svg>',
 )}")`;
 ---
 <Letter title="Off the map · Ambrose Vannier" description="This page isn't on the island." noindex>
-  <main id="main" class="lost" style={`--wave:${wave}`}>
-    <div class="lost__scene" aria-hidden="true">
-      <div class="lost__sun"></div>
-      <svg class="boat" viewBox="0 0 120 110" width="150" height="138">
-        <g class="boat__bob">
-          <path d="M60 10 V74" stroke="#7a5230" stroke-width="3.5" stroke-linecap="round" />
-          <path d="M62 14 L98 66 H62 Z" fill="#fbf8f1" stroke="#e7dcc8" stroke-width="1.5" stroke-linejoin="round" />
-          <path d="M58 22 L30 66 H58 Z" fill="#ffe2b8" stroke="#eecf9e" stroke-width="1.5" stroke-linejoin="round" />
-          <path d="M60 10 L78 15 L60 20 Z" fill="#ff6b5b" />
-          <text x="66" y="54" font-family="Bricolage Grotesque Variable, system-ui" font-weight="800" font-size="20" fill="#ff5a36">?</text>
-          <path d="M18 74 H102 L92 92 Q90 96 85 96 H35 Q30 96 28 92 Z" fill="#ff5a36" />
-          <path d="M22 81 H98" stroke="#ffb199" stroke-width="3" stroke-linecap="round" />
-        </g>
-      </svg>
-      <div class="lost__sea">
-        <span class="wave wave--1"></span>
-        <span class="wave wave--2"></span>
-        <span class="wave wave--3"></span>
+  <main id="main" class="letter-page" style={`--wave:${wave}`}>
+    <Title text="You've drifted off the map." />
+    <div class="part part--near">
+      <p class="part__label">404, lost at sea</p>
+      <div class="part__body">
+        <p class="letter-lede">This page isn’t on the island. Let’s get you back to dry land.</p>
+        <div class="ways">
+          <a class="btn" href="/">Back home</a>
+          <a class="ink ink--island" href="/island">Or sail to the island</a>
+          <a class="ink ink--mail" href="/contact">Or send a message in a bottle</a>
+        </div>
       </div>
     </div>
-
-    <div class="lost__copy">
-      <p class="lost__kicker sc">404 · Lost at sea</p>
-      <h1>You've drifted off the map.</h1>
-      <Ornament />
-      <p class="lost__lede">This page isn't on the island. Let's get you back to dry land.</p>
-      <div class="lost__actions">
-        <a class="btn" href="/"><span aria-hidden="true">←</span> Back home</a>
-        <a class="ink ink--island" href="/island">Or sail to the island</a>
-        <a class="ink ink--mail" href="/contact">Or send a message in a bottle</a>
-      </div>
+    <div class="sea bleed" aria-hidden="true">
+      <svg class="boat" viewBox="0 0 120 100" width="120" height="100">
+        <g class="boat__bob" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M60 8 V72 M64 14 L98 64 H64 Z M56 22 L30 64 H56 Z M18 72 H102 L90 92 H30 Z" />
+          <circle class="boat__stop" cx="60" cy="8" r="5" stroke="none" />
+        </g>
+      </svg>
+      <span class="wave"></span>
     </div>
   </main>
 </Letter>
 
 <style>
-  .lost { padding-top: clamp(24px, 5vw, 56px); text-align: center; }
-  .lost__scene {
-    position: relative;
-    width: min(100% - 2 * var(--gutter), 560px);
-    height: 240px;
-    margin: 0 auto;
-    border-radius: 0 0 var(--r-lg) var(--r-lg);
-    overflow: hidden;
-    -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-    mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-  }
-  .lost__sun {
-    position: absolute;
-    top: 26px; left: 50%;
-    width: 120px; aspect-ratio: 1;
-    margin-left: 40px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffd58f, var(--sun));
-    opacity: 0.85;
-  }
-  .boat {
-    position: absolute;
-    left: 50%; bottom: 60px;
-    translate: -50% 0;
-  }
-  .boat__bob { transform-box: view-box; transform-origin: 60px 96px; animation: bob 3.2s ease-in-out infinite; }
+  .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 36px; }
+  .ways .ink { padding-block: 6px; }
+  .sea { position: relative; height: 150px; margin-top: clamp(56px, 8vw, 104px); color: var(--paper-ink); }
+  .boat { position: absolute; left: 50%; bottom: 30px; translate: -50% 0; overflow: visible; }
+  .boat path { fill: var(--paper); }
+  .boat__stop { fill: var(--stop); }
+  .boat__bob { transform-box: view-box; transform-origin: 60px 90px; animation: bob 3.2s ease-in-out infinite; }
   @keyframes bob {
-    0%, 100% { transform: translateY(0) rotate(-5deg); }
-    50% { transform: translateY(7px) rotate(5deg); }
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    50% { transform: translateY(6px) rotate(4deg); }
   }
-  .lost__sea { position: absolute; inset: auto 0 0; height: 96px; }
-  .wave {
+  /* The water: one line, with the page's own color under it so the hull sits in it. */
+  .wave { position: absolute; inset: auto 0 0; height: 46px; overflow: hidden; background: linear-gradient(transparent 14px, var(--paper) 14px); }
+  .wave::before {
+    content: '';
     position: absolute;
-    left: 0; right: 0; bottom: 0;
-    -webkit-mask: var(--wave) repeat-x 0 0 / 160px 40px, linear-gradient(#000, #000) no-repeat 0 40px / 100% 100%;
-    mask: var(--wave) repeat-x 0 0 / 160px 40px, linear-gradient(#000, #000) no-repeat 0 40px / 100% 100%;
+    inset: 0 0 auto -160px;
+    height: 28px;
+    background: currentColor;
+    -webkit-mask: var(--wave) repeat-x 0 0 / 160px 28px;
+    mask: var(--wave) repeat-x 0 0 / 160px 28px;
     animation: drift 7s linear infinite;
   }
-  .wave--1 { height: 96px; background: color-mix(in oklab, var(--sky) 70%, var(--bg)); animation-duration: 9s; animation-direction: reverse; }
-  .wave--2 { height: 72px; background: var(--sea); opacity: 0.9; }
-  .wave--3 { height: 46px; background: var(--sea-deep); animation-duration: 5s; }
-  @keyframes drift {
-    to { -webkit-mask-position: 160px 0, 0 40px; mask-position: 160px 0, 0 40px; }
-  }
-
-  .lost__copy { display: grid; justify-items: center; gap: 18px; width: min(100% - 2 * var(--gutter), 34rem); margin: clamp(32px, 5vw, 48px) auto 0; }
-  .lost__kicker { font-size: 15px; color: var(--ribbon); }
-  .lost__copy h1 { font-family: var(--font-letter); font-size: clamp(2.6rem, 1.9rem + 3vw, 3.9rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
-  .lost__lede { font-style: italic; font-size: 20px; line-height: 1.5; color: var(--paper-ink-2); max-width: 30ch; }
-  .lost__actions { display: grid; justify-items: center; gap: 14px; margin-top: 18px; font-size: 18px; }
-  .lost__actions .ink { display: inline-block; padding-block: 6px; color: var(--paper-ink-2); }
-  .lost__actions .btn { margin-bottom: 6px; }
+  @keyframes drift { to { transform: translateX(160px); } }
 </style>

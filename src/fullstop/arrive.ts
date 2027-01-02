@@ -89,6 +89,9 @@ export function mountFullStop(box: HTMLElement) {
     }
 
     if (res.launch.crouch && geo.tittle) {
+      // It leaves as the dot of the i, in ink, and turns the full stop's color on the way.
+      const from = getComputedStyle(tittle).backgroundColor, to = getComputedStyle(ball).backgroundColor;
+      anims.push(ball.animate([{ backgroundColor: from }, { backgroundColor: to }], { duration: 500, delay: delay + res.launch.crouch.time * 1000, easing: 'ease-in', fill: 'both' }));
       // A new dot grows back on the i once the first has gone.
       const tt = geo.tittle, d = tt.d * s;
       tittle.style.width = tittle.style.height = px(d);

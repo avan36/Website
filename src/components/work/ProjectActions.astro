@@ -1,46 +1,23 @@
 ---
-// The project's main calls to action (App Store badge or "try it" button).
-// Shown in the hero so it's above the fold, and again after the write-up.
+// Where to get a project or see more of it: the main way in as a button, the
+// rest as links beside it.
 import type { Project } from '../../data/projects';
-import AppStoreButton from '../AppStoreButton.astro';
 interface Props { project: Project }
 const { project } = Astro.props;
 
-const actions = project.links.filter((l) => l.kind === 'appstore' || l.kind === 'primary');
-const isExternal = (href: string) => /^https?:/.test(href);
+const main = project.links.filter((l) => l.kind === 'appstore' || l.kind === 'primary');
+const more = project.links.filter((l) => !main.includes(l));
+const rel = (href: string) => (/^https?:/.test(href) ? 'noopener' : undefined);
 ---
-{actions.length > 0 && (
+{project.links.length > 0 && (
   <div class="actions">
-    {actions.map((l) =>
-      l.kind === 'appstore' ? (
-        <AppStoreButton href={l.href} app={project.name} />
-      ) : (
-        <a class="btn cta" href={l.href} rel={isExternal(l.href) ? 'noopener' : undefined}>
-          {l.label}
-          <span class="cta__arrow" aria-hidden="true">{isExternal(l.href) ? '↗' : '→'}</span>
-        </a>
-      ),
-    )}
+    {main.map((l) => <a class="btn" href={l.href} rel={rel(l.href)}>{l.label}</a>)}
+    {more.map((l) => <a class="ink" href={l.href} rel={rel(l.href)}>{l.label}</a>)}
   </div>
 )}
 
 <style>
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-  /* Bigger than a plain .btn, with a glow in the project's color. */
-  .cta {
-    padding: 17px 28px;
-    font-size: var(--step-1);
-    box-shadow:
-      var(--shadow-2),
-      0 10px 34px -8px color-mix(in oklab, var(--p) 70%, transparent),
-      0 0 0 4px color-mix(in oklab, var(--p) 28%, transparent);
-  }
-  .cta:hover {
-    box-shadow:
-      var(--shadow-2),
-      0 16px 40px -8px color-mix(in oklab, var(--p) 80%, transparent),
-      0 0 0 5px color-mix(in oklab, var(--p) 40%, transparent);
-  }
-  .cta__arrow { display: inline-block; transition: transform var(--dur-2) var(--ease-spring); }
-  .cta:hover .cta__arrow { transform: translate(2px, -2px); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; font-size: 21px; }
+  .actions .btn { min-height: 52px; padding-inline: clamp(18px, 6.5vw, 28px); font-size: clamp(19px, 5.4vw, 21px); white-space: nowrap; }
+  .actions .ink { padding-block: 6px; }
 </style>

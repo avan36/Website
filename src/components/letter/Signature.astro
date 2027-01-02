@@ -68,8 +68,8 @@ const [x, y, w, h] = viewBox.split(' ');
 <style>
   .signature { display: inline-block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   svg { display: block; height: 0.8em; width: auto; overflow: visible; }
-  .signature__ink { fill: var(--paper-blue); }
-  .signature__nib { fill: var(--paper-blue); opacity: 0; transition: opacity 0.15s; }
+  .signature__ink { fill: var(--paper-ink); }
+  .signature__nib { fill: var(--stop); opacity: 0; transition: opacity 0.15s; }
   path[pathLength] { stroke-dasharray: 1 1; }
   :global(html.motion) .signature:not(.is-writing) path[pathLength] { stroke-dashoffset: 1; }
   .is-writing path[pathLength] { animation: pen var(--t) var(--d) cubic-bezier(0.45, 0.05, 0.55, 0.95) both; }

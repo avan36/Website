@@ -1,9 +1,9 @@
-// "Hi, I'm Ambrose" in the real Spectral, as `measure.ts` reads it in Chromium
+// "Hi, I’m Ambrose" in the real Fullstop, as `measure.ts` reads it in Chromium
 // (each letter's ink as runs of pixels, row by row), so tests throw the ball
-// at the letters visitors see.
+// at the letters visitors see. `node scripts/fullstop/letters.mjs` writes them.
 import { fieldOf, type Field } from '../field';
 import type { Geo } from '../physics';
-import data from './spectral.json';
+import data from './letters.json';
 
 const glyph = (ch: string): Field => {
   const g = (data.glyphs as Record<string, { w: number; h: number; ox: number; oy: number; first: number; rows: string }>)[ch];

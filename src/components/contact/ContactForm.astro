@@ -9,28 +9,28 @@
       <div class="field">
         <label for="cf-name">Name</label>
         <input id="cf-name" type="text" name="name" autocomplete="name" required maxlength="100" placeholder="Your name" aria-describedby="cf-name-err" />
-        <p class="field__err" id="cf-name-err"></p>
+        <p class="field-note is-error" id="cf-name-err"></p>
       </div>
       <div class="field">
         <label for="cf-email">Email</label>
         <input id="cf-email" type="email" name="email" autocomplete="email" required maxlength="200" placeholder="you@example.com" aria-describedby="cf-email-err" />
-        <p class="field__err" id="cf-email-err"></p>
+        <p class="field-note is-error" id="cf-email-err"></p>
       </div>
     </div>
     <div class="field">
       <label for="cf-message">Message</label>
       <textarea id="cf-message" name="message" rows="6" required maxlength="5000" placeholder="What's on your mind?" aria-describedby="cf-message-err"></textarea>
-      <p class="field__err" id="cf-message-err"></p>
+      <p class="field-note is-error" id="cf-message-err"></p>
     </div>
     <!-- Honeypot: invisible to people, tempting to bots. Leave empty. -->
     <input class="hp-field" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
     <div class="cf__actions">
       <button class="btn cf__submit" type="submit">
         <span class="cf__label">Send message</span>
-        <svg class="cf__icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
+        <svg class="cf__icon" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
         <span class="cf__spinner" aria-hidden="true"></span>
       </button>
-      <p class="cf__status" role="status" aria-live="polite"></p>
+      <p class="cf__status field-note" role="status" aria-live="polite"></p>
     </div>
   </form>
 
@@ -60,36 +60,14 @@
 <style>
   /* No card: the form sits on the page, like the rest of the letter. */
   .cf { position: relative; }
-  .cf__form { display: grid; gap: var(--space-6); transition: opacity 260ms var(--ease-out), transform 360ms var(--ease-out); }
+  .cf__form { display: grid; gap: 32px; transition: opacity 260ms var(--ease-out), transform 360ms var(--ease-out); }
   .cf.is-sent .cf__form { opacity: 0; transform: scale(0.97); pointer-events: none; }
-  .cf__row { display: grid; gap: var(--space-6); }
-  @media (min-width: 640px) { .cf__row { grid-template-columns: 1fr 1fr; } }
+  .cf__row { display: flex; flex-wrap: wrap; gap: 32px; }
+  .cf__row .field { flex: 1 1 220px; }
+  .field .field-note { margin-top: 8px; }
+  .field .field-note:empty { display: none; }
 
-  .field { display: grid; gap: 2px; }
-  .field label { font-size: var(--step--1); font-weight: 650; color: var(--ink-2); }
-  .field input, .field textarea {
-    width: 100%;
-    padding: 13px 16px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--bg);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--step-0);
-    box-shadow: inset 0 0 0 1.5px var(--line-strong);
-    transition: box-shadow var(--dur-2), background var(--dur-2);
-  }
-  .field textarea { resize: vertical; min-height: 150px; line-height: 1.5; }
-  .field input::placeholder, .field textarea::placeholder { color: var(--ink-3); opacity: 0.8; }
-  .field input:hover, .field textarea:hover { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 30%, transparent); }
-  .field input:focus, .field textarea:focus { outline: none; background: var(--bg-raised); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in oklab, var(--accent) 18%, transparent); }
-  .field input[aria-invalid='true'], .field textarea[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--coral); }
-  .field__err { min-height: 0; font-size: var(--step--1); font-weight: 600; color: color-mix(in oklab, var(--coral) 80%, var(--ink)); }
-  .field__err:empty { display: none; }
-
-  .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-
-  .cf__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+  .cf__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
   .cf__submit { position: relative; }
   .cf__icon { transition: transform var(--dur-3) var(--ease-spring); }
   .cf__submit:hover .cf__icon { transform: translate(3px, -3px) rotate(-6deg); }
@@ -105,14 +83,7 @@
   .cf.is-sending .cf__spinner { display: inline-block; }
   .cf.is-sending .cf__submit { opacity: 0.8; cursor: progress; }
   @keyframes spin { to { transform: rotate(1turn); } }
-  .cf__status { flex: 1 1 220px; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); }
-  .cf__status.is-error {
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: color-mix(in oklab, var(--coral) 12%, var(--bg-raised));
-    color: color-mix(in oklab, var(--coral) 70%, var(--ink));
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--coral) 30%, transparent);
-  }
+  .cf__status { flex: 1 1 220px; }
 
   /* ---------- Sent ---------- */
   .cf__sent {
@@ -129,17 +100,18 @@
   .cf__plane { position: absolute; left: 50%; top: 44%; translate: -50% -50%; overflow: visible; }
   .cf__plane-g { transform-box: view-box; transform-origin: 60px 60px; }
   .pp { stroke: color-mix(in oklab, var(--ink) 35%, transparent); stroke-width: 1.4; stroke-linejoin: round; }
-  .pp--l { fill: #fbf8f1; }
-  .pp--m { fill: #f1ebdf; }
-  .pp--r { fill: #e6dfd1; }
+  .pp--l { fill: var(--bg-raised); }
+  .pp--m { fill: #ededf1; }
+  .pp--r { fill: #dfdfe5; }
   .cf__thanks { display: grid; justify-items: center; gap: var(--space-3); opacity: 0; transform: translateY(12px); transition: opacity 500ms var(--ease-out), transform 600ms var(--ease-out); }
   .cf.is-thanked .cf__thanks { opacity: 1; transform: none; }
   .cf__trail { fill: none; stroke: color-mix(in oklab, var(--ink) 30%, transparent); stroke-width: 1.6; stroke-dasharray: 3 6; stroke-linecap: round; transition: opacity 500ms; }
   .cf__trail-reveal { fill: none; stroke: #fff; stroke-width: 8; stroke-dasharray: 1; stroke-dashoffset: 1; }
   .cf.is-thanked .cf__trail { opacity: 0; }
-  .cf__badge { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--paper-blue); color: var(--paper); box-shadow: 0 0 0 8px color-mix(in oklab, var(--paper-blue) 14%, transparent); margin-bottom: var(--space-2); }
-  .cf__thanks-title { font-family: var(--font-letter); font-size: clamp(2rem, 1.6rem + 1.6vw, 2.6rem); font-weight: 300; outline: none; }
-  .cf__thanks-text { max-width: 34ch; color: var(--paper-ink-2); font-family: var(--font-letter); font-style: italic; font-size: 20px; text-align: center; }
+  .cf__badge { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--stop); color: var(--paper); margin-bottom: var(--space-2); }
+  .cf__thanks-title { font-size: clamp(34px, 3.8vw, 52px); line-height: 1.1; outline: none; }
+  :global(body.letter) .cf__thanks-title { font-weight: 300; letter-spacing: -0.015em; }
+  .cf__thanks-text { max-width: 34ch; color: var(--paper-ink-2); }
   .cf__again { margin-top: var(--space-4); }
 </style>
 
@@ -266,7 +238,7 @@
       sent.hidden = true;
       form.inert = false;
       status.textContent = '';
-      status.className = 'cf__status';
+      status.className = 'cf__status field-note';
       field('name').focus();
     }
     again.addEventListener('click', reset);
@@ -277,7 +249,7 @@
       const results = fields.map(check);
       if (results.includes(false)) {
         fields[results.indexOf(false)].focus();
-        status.className = 'cf__status';
+        status.className = 'cf__status field-note';
         status.textContent = '';
         return;
       }
@@ -292,7 +264,7 @@
       root.classList.add('is-sending');
       submit.disabled = true;
       label.textContent = 'Sending…';
-      status.className = 'cf__status';
+      status.className = 'cf__status field-note';
       status.textContent = '';
 
       try {
@@ -309,11 +281,11 @@
           status.textContent = 'Message sent.';
           void celebrate(payload.name);
         } else {
-          status.className = 'cf__status is-error';
+          status.className = 'cf__status field-note is-error';
           status.textContent = data.error || "Something went wrong on my end. Please try again in a moment.";
         }
       } catch {
-        status.className = 'cf__status is-error';
+        status.className = 'cf__status field-note is-error';
         status.textContent = "Couldn't reach the mail server. Check your connection and try again, or find me on GitHub.";
       } finally {
         root.classList.remove('is-sending');
