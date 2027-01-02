@@ -37,7 +37,7 @@ const jsonLd = {
   dateModified: isoDate(date),
   url,
   mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-  image: new URL('/media/og-default.png', Astro.site).href,
+  image: new URL('/media/og-letter.png', Astro.site).href,
   inLanguage: 'en',
   timeRequired: `PT${minutes}M`,
   author: { '@type': 'Person', '@id': PERSON_ID, name: 'Ambrose Vannier', url: Astro.site?.href },

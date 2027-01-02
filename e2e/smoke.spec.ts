@@ -221,6 +221,20 @@ test.describe('the home page', () => {
   expect((await page.goto('/adventure'))?.status()).toBe(200);
 });
 
+test('a shared link shows the letter, and the island shows the island', async ({ page }) => {
+  const picture = async (path: string) => {
+    const html = await (await page.request.get(path)).text();
+    return new URL(html.match(/property="og:image" content="([^"]+)"/)![1]).pathname;
+  };
+  for (const path of ['/', '/blog', '/about', '/contact', '/work/etymon']) expect(await picture(path), path).toBe('/media/og-letter.png');
+  expect(await picture('/island')).toBe('/media/og-default.png');
+  for (const src of ['/media/og-letter.png', '/media/og-default.png']) {
+    const png = await (await page.request.get(src)).body();
+    // A PNG keeps its width and height in bytes 16 to 23.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)], src).toEqual([1200, 630]);
+  }
+});
+
 test('every letter page has the letterhead home and the island at its foot', async ({ page }) => {
     for (const path of ['/about', '/contact', '/adventure', '/blueprint', '/colophon', '/blog']) {
       await page.goto(path);

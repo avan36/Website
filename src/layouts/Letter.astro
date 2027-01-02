@@ -19,7 +19,8 @@ interface Props {
   /** Hide from search engines (the 404). */
   noindex?: boolean;
 }
-const { title, description, image, type, canonical, home = false, noindex = false } = Astro.props;
+// The picture a shared link shows is the letter's own (scripts/fullstop/share.mjs).
+const { title, description, image = '/media/og-letter.png', type, canonical, home = false, noindex = false } = Astro.props;
 const here = Astro.url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
 const current = (href: string) => (here === href ? 'page' : undefined);
 ---

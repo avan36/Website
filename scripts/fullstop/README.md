@@ -27,3 +27,11 @@ npx vitest run src/fullstop
 the page uses (`src/fullstop/measure.ts`), into `src/fullstop/__tests__/letters.json`.
 If a throw no longer lands, its `known` numbers in `src/fullstop/arrivals.ts` need
 finding again.
+
+`share.mjs` draws the picture that shows when someone shares a link to a letter
+page (`public/media/og-letter.png`). Run it again if the greeting, the colors or
+the letters change. The island has its own, `og-default.png`.
+
+```sh
+node scripts/fullstop/share.mjs
+```
